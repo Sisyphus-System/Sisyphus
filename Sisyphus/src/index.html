@@ -3,83 +3,52 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Timer</title>
+    <title>Welcome To Sisyphus</title>
     <link
       href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="/CSS/index.css" />
   </head>
-
-  <body class="bg-gray-100 flex items-center justify-center h-screen">
-    <div class="bg-white rounded-lg shadow-lg p-20">
-      <h1 class="text-3xl font-bold mb-2 text-center">Timer</h1>
-      <div
-        class="flex items-center justify-center bg-gray-200 rounded-lg p-4 mt-8"
-      >
-        <span id="timer" class="text-4xl font-bold"> 00:00:00 </span>
+  <!-- index.html -->
+  <body data-title="Bienvenue sur Sisyphus">
+    <!-- From Uiverse.io by elijahgummer -->
+    <button class="styled-button">
+      Register Now
+      <div class="inner-button">
+        <svg
+          id="Arrow"
+          viewBox="0 0 32 32"
+          xmlns="http://www.w3.org/2000/svg"
+          height="30px"
+          width="30px"
+          class="icon"
+        >
+          <defs>
+            <linearGradient
+              y2="100%"
+              x2="100%"
+              y1="0%"
+              x1="0%"
+              id="iconGradient"
+            >
+              <stop
+                style="stop-color: #ffffff; stop-opacity: 1"
+                offset="0%"
+              ></stop>
+              <stop
+                style="stop-color: #aaaaaa; stop-opacity: 1"
+                offset="100%"
+              ></stop>
+            </linearGradient>
+          </defs>
+          <path
+            fill="url(#iconGradient)"
+            d="M4 15a1 1 0 0 0 1 1h19.586l-4.292 4.292a1 1 0 0 0 1.414 1.414l6-6a.99.99 0 0 0 .292-.702V15c0-.13-.026-.26-.078-.382a.99.99 0 0 0-.216-.324l-6-6a1 1 0 0 0-1.414 1.414L24.586 14H5a1 1 0 0 0-1 1z"
+          ></path>
+        </svg>
       </div>
-      <div class="flex justify-center space-x-4 mt-8">
-        <button
-          id="startBtn"
-          class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
-        >
-          Start
-        </button>
-        <button
-          id="pauseBtn"
-          class="px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600"
-        >
-          Pause
-        </button>
-        <button
-          id="resetBtn"
-          class="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
-        >
-          Reset
-        </button>
-      </div>
-    </div>
-    <script>
-      const timerDisplay = document.getElementById("timer");
-      const startBtn = document.getElementById("startBtn");
-      const pauseBtn = document.getElementById("pauseBtn");
-      const resetBtn = document.getElementById("resetBtn");
-      let intervalId;
-      let seconds = 0;
-
-      function update() {
-        const hours = Math.floor(seconds / 3600)
-          .toString()
-          .padStart(2, "0");
-        const minutes = Math.floor((seconds % 3600) / 60)
-          .toString()
-          .padStart(2, "0");
-        const secs = (seconds % 60).toString().padStart(2, "0");
-        timerDisplay.textContent = `${hours}:${minutes}:${secs}`;
-      }
-      function start() {
-        intervalId = setInterval(() => {
-          seconds++;
-          update();
-        }, 1000);
-        startBtn.disabled = true;
-        pauseBtn.disabled = false;
-      }
-      function pause() {
-        clearInterval(intervalId);
-        startBtn.disabled = false;
-        pauseBtn.disabled = true;
-      }
-      function reset() {
-        clearInterval(intervalId);
-        seconds = 0;
-        update();
-        startBtn.disabled = false;
-        pauseBtn.disabled = true;
-      }
-      startBtn.addEventListener("click", start);
-      pauseBtn.addEventListener("click", pause);
-      resetBtn.addEventListener("click", reset);
-    </script>
+    </button>
+    <script src="/script/window-config.js"></script>
   </body>
 </html>
