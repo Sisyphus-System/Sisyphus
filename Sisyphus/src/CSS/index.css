@@ -1,14 +1,23 @@
 @import "tailwindcss";
 
-.body {
+body {
   background-color: #121212;
+  font-family:
+    "Inter Variable",
+    system-ui,
+    -apple-system,
+    sans-serif;
 }
-
 .welcome-title {
   color: white;
   text-align: center;
   margin-top: 20%;
   font-size: 3rem;
+  font-family:
+    "Inter Variable",
+    system-ui,
+    -apple-system,
+    sans-serif;
 }
 
 .welcome-button {
@@ -17,20 +26,13 @@
   padding: 10px 20px;
   font-size: 1.2rem;
   background-color: #1e1e1e;
-  color: white;
-  border: none;
-  border-radius: 5px;
-  cursor: pointer;
-}
-
-.welcome-login-button {
-  display: block;
-  margin: 20px auto;
-  padding: 10px 20px;
-  font-size: 1.2rem;
-  background-color: #1e1e1e;
   color: orange;
   border: none;
-  border-radius: 5px;
+  border-radius: 10px;
   cursor: pointer;
+  font-family:
+    "Inter Variable",
+    system-ui,
+    -apple-system,
+    sans-serif;
 }

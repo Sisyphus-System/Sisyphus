@@ -14,3 +14,4 @@ async function applyWindowConfig() {
 }
 
 document.addEventListener("DOMContentLoaded", applyWindowConfig);
+import "@fontsource-variable/inter";
