@@ -1,47 +1,126 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Timer</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css"
-      rel="stylesheet"
-    />
     <link rel="stylesheet" href="/CSS/fonts.css" />
+    <link rel="stylesheet" href="/CSS/index.css" />
     <script src="/Script/window-config.js"></script>
   </head>
 
   <body
     data-title="Sisyphus"
     data-maximizable="false"
-    class="bg-gray-100 flex items-center justify-center h-screen"
+    class="timer-page"
   >
-    <div class="bg-white rounded-lg shadow-lg p-20">
-      <h1 class="text-3xl font-bold mb-2 text-center">Timer</h1>
-      <div
-        class="flex items-center justify-center bg-gray-200 rounded-lg p-4 mt-8"
+    <nav class="app-nav" aria-label="Navigation principale">
+      <button
+        class="app-nav-item"
+        type="button"
+        disabled
+        title="Boutique — bientôt disponible"
       >
-        <span id="timer" class="text-4xl font-bold"> 00:00:00 </span>
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 9h18l-1.5-6h-15L3 9Z" />
+          <path d="M5 9v12h14V9M9 21v-7h6v7" />
+          <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+        </svg>
+        <span>Boutique</span>
+      </button>
+      <button
+        class="app-nav-item"
+        type="button"
+        disabled
+        title="Pomodoro — bientôt disponible"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M10 2h4M12 14l3-3" />
+          <circle cx="12" cy="14" r="8" />
+        </svg>
+        <span>Pomodoro</span>
+      </button>
+      <a
+        class="app-nav-item is-active"
+        href="/compteur.html"
+        aria-current="page"
+        title="Compteur"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 22h14M5 2h14" />
+          <path
+            d="M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22"
+          />
+        </svg>
+        <span>Compteur</span>
+      </a>
+      <a
+        class="app-nav-item"
+        href="/settings.html"
+        title="Paramètres"
+      >
+        <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-settings preview-icon"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"/><circle cx="12" cy="12" r="3"/></svg>
+          <path
+            d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z"
+          />
+          <path
+            d="m19.4 15 .1.1a1.7 1.7 0 1 1-2.4 2.4l-.1-.1a1.7 1.7 0 0 0-2.9 1.2v.2a1.7 1.7 0 1 1-3.4 0v-.2a1.7 1.7 0 0 0-2.9-1.2l-.1.1a1.7 1.7 0 1 1-2.4-2.4l.1-.1a1.7 1.7 0 0 0-1.2-2.9H4a1.7 1.7 0 1 1 0-3.4h.2a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a1.7 1.7 0 1 1 2.4-2.4l.1.1a1.7 1.7 0 0 0 2.9-1.2V2a1.7 1.7 0 1 1 3.4 0v.2a1.7 1.7 0 0 0 2.9 1.2l.1-.1a1.7 1.7 0 1 1 2.4 2.4l-.1.1a1.7 1.7 0 0 0 1.2 2.9h.2a1.7 1.7 0 1 1 0 3.4h-.2a1.7 1.7 0 0 0-1.2 2.9Z"
+          />
+        </svg>
+        <span>Paramètres</span>
+      </a>
+    </nav>
+
+    <div class="timer-card">
+      <h1 class="timer-title">Timer</h1>
+      <div class="timer-display-container">
+        <span id="timer" class="timer-display"> 00:00:00 </span>
       </div>
-      <div class="flex justify-center space-x-4 mt-8">
+      <div class="timer-controls">
         <button
           id="startBtn"
-          class="px-4 py-2 bg-blue-500 text-white rounded hover:bg-blue-600"
+          class="timer-button timer-button-start"
         >
           Start
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-play preview-icon"><path d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"/></svg>
         </button>
         <button
           id="pauseBtn"
-          class="px-4 py-2 bg-yellow-500 text-white rounded hover:bg-yellow-600"
+          class="timer-button timer-button-pause"
         >
           Pause
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pause preview-icon"><path d="M6 4h4v16H6zm8 0h4v16h-4z"/></svg>
         </button>
         <button
           id="resetBtn"
-          class="px-4 py-2 bg-red-500 text-white rounded hover:bg-red-600"
+          class="timer-button timer-button-reset"
         >
           Reset
+          <svg xmlns="http://www.w3.org/2000/svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-x preview-icon"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
         </button>
       </div>
     </div>

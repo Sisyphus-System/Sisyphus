@@ -15,6 +15,7 @@
     "sql:allow-execute",
     "os:default",
     "fs:default",
-    "store:default"
+    "store:default",
+    "notification:default"
   ]
 }

@@ -1,3 +1,5 @@
+import { createMoneyVariable } from "./create-money-variable.js";
+
 const { invoke } = window.__TAURI__.core;
 
 async function saveUsername(event) {
@@ -14,13 +16,14 @@ async function saveUsername(event) {
   input.setCustomValidity("");
 
   try {
+    await createMoneyVariable();
     await invoke("save_username", { username });
     window.location.href = "compteur.html";
   } catch (error) {
     const errorMessage = document.getElementById("save-error");
-    errorMessage.textContent = `Could not save your username: ${String(error)}`;
+    errorMessage.textContent = `Could not complete setup: ${String(error)}`;
     errorMessage.hidden = false;
-    console.error("Failed to save username with Tauri Store", error);
+    console.error("Failed to complete setup", error);
   }
 }
 

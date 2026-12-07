@@ -1,7 +1,15 @@
 @import "tailwindcss";
 @import url("https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.1/index.css");
 
-body {
+.body-index {
+  background-color: #121212;
+  font-family:
+    "Inter Variable",
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+.settings-page {
   background-color: #121212;
   font-family:
     "Inter Variable",
@@ -56,4 +64,197 @@ body {
     system-ui,
     -apple-system,
     sans-serif;
+}
+
+.timer-page {
+  display: flex;
+  box-sizing: border-box;
+  min-height: 100vh;
+  margin: 0;
+  padding-right: 6rem;
+  align-items: center;
+  justify-content: center;
+  background-color: #121212;
+  color: #f3f4f6;
+  font-family:
+    "Inter Variable",
+    system-ui,
+    -apple-system,
+    sans-serif;
+}
+
+.timer-card {
+  padding: 5rem;
+  border-radius: 0.5rem;
+  border: 2px solid orange;
+  background-color: #1a1b1618;
+  box-shadow:
+    0 10px 15px -3px rgb(0 0 0 / 0.1),
+    0 4px 6px -4px rgb(0 0 0 / 0.1);
+}
+
+.timer-title {
+  margin: 0 0 0.5rem;
+  text-align: center;
+  font-size: 1.875rem;
+  font-weight: 700;
+  line-height: 2.25rem;
+  color: #f3f4f6;
+}
+
+.timer-display-container {
+  display: flex;
+  margin-top: 2rem;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.5rem;
+  background-color: #1a1b1618;
+  padding: 1rem;
+}
+
+.timer-display {
+  font-size: 2.25rem;
+  font-weight: 700;
+  line-height: 2.5rem;
+  color: #f3f4f6;
+}
+
+.timer-controls {
+  display: flex;
+  margin-top: 2rem;
+  justify-content: center;
+  gap: 1rem;
+}
+
+.timer-button {
+  border: 0;
+  border-radius: 0.25rem;
+  padding: 0.5rem 1rem;
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+}
+
+.timer-button-start {
+  background-color: #3b82f6;
+}
+
+.timer-button-start:hover {
+  background-color: #2563eb;
+}
+
+.timer-button-pause {
+  background-color: #eab308;
+}
+
+.timer-button-pause:hover {
+  background-color: #ca8a04;
+}
+
+.timer-button-reset {
+  background-color: #ef4444;
+}
+
+.timer-button-reset:hover {
+  background-color: #dc2626;
+}
+
+.app-nav {
+  position: fixed;
+  top: 50%;
+  right: 1rem;
+  display: flex;
+  width: 4.5rem;
+  padding: 0.5rem;
+  flex-direction: column;
+  gap: 0.5rem;
+  transform: translateY(-50%);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 1rem;
+  background-color: #1a1b16;
+  box-shadow: 0 12px 32px rgb(0 0 0 / 0.35);
+}
+
+.app-nav-item {
+  display: flex;
+  min-height: 4.25rem;
+  padding: 0.55rem 0.25rem;
+  align-items: center;
+  justify-content: center;
+  flex-direction: column;
+  gap: 0.35rem;
+  border: 0;
+  border-radius: 0.7rem;
+  background: transparent;
+  color: #9ca3af;
+  font: inherit;
+  font-size: 0.62rem;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+  transition:
+    background-color 150ms ease,
+    color 150ms ease,
+    transform 150ms ease;
+}
+
+.app-nav-item svg {
+  width: 1.35rem;
+  height: 1.35rem;
+  flex: none;
+}
+
+.app-nav-item:hover:not(:disabled),
+.app-nav-item:focus-visible {
+  outline: none;
+  background-color: rgb(255 165 0 / 0.1);
+  color: #ffb13b;
+}
+
+.app-nav-item:focus-visible {
+  box-shadow: 0 0 0 2px #ff9f1c;
+}
+
+.app-nav-item.is-active {
+  background-color: #ff9f1c;
+  color: #17130b;
+}
+
+.app-nav-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+@media (max-width: 560px) {
+  .timer-page {
+    padding-right: 5.25rem;
+    padding-left: 0.75rem;
+  }
+
+  .timer-card {
+    padding: 2rem 1.25rem;
+  }
+
+  .timer-display {
+    font-size: 1.75rem;
+  }
+
+  .timer-controls {
+    gap: 0.5rem;
+  }
+
+  .timer-button {
+    padding: 0.5rem 0.65rem;
+  }
+
+  .app-nav {
+    right: 0.5rem;
+    width: 3.75rem;
+    padding: 0.35rem;
+  }
+
+  .app-nav-item {
+    min-height: 3.75rem;
+    font-size: 0.55rem;
+  }
 }
