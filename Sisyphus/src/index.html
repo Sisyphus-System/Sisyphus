@@ -8,11 +8,16 @@
       href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css"
       rel="stylesheet"
     />
+    <link rel="stylesheet" href="/CSS/fonts.css" />
     <link rel="stylesheet" href="/CSS/index.css" />
-    <script src="/script/window-config.js"></script>
+    <script src="/Script/window-config.js"></script>
+    <script src="/Script/check-username.js" defer></script>
+    <script type="module" src="/Script/index.js"></script>
   </head>
   <body data-title="Welcome To Sisyphus" data-maximizable="false" class="body">
     <h1 class="welcome-title">Welcome To Sisyphus</h1>
-    <button class="welcome-button">Get Started</button>
+    <button id="get-started-button" type="button" class="welcome-button">
+      Get Started
+    </button>
   </body>
 </html>

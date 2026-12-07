@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>User Creation</title>
+    <link
+      href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/CSS/fonts.css" />
+    <link rel="stylesheet" href="/CSS/index.css" />
+    <script src="/Script/window-config.js"></script>
+    <script src="/Script/save-username.js" defer></script>
+  </head>
+  <body data-title="User Creation" data-maximizable="false" class="body">
+    <h1 class="welcome-title">How do you want to be called?</h1>
+    <form id="user-creation-form">
+      <input
+        type="text"
+        placeholder="Enter a username"
+        class="user-input"
+        id="username-input"
+        required
+      />
+      <p id="save-error" role="alert" hidden></p>
+      <button id="welcome-button" type="submit" class="welcome-button">
+        <svg
+          xmlns="http://www.w3.org/2000/svg"
+          width="24"
+          height="24"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          class="lucide lucide-move-right preview-icon"
+        >
+          <path d="m18 8 4 4-4 4" />
+          <path d="M2 12h20" />
+        </svg>
+      </button>
+    </form>
+  </body>
+</html>
