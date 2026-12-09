@@ -1,10 +1,5 @@
-import { load } from "@tauri-apps/plugin-store";
+const { invoke } = window.__TAURI__.core;
 
 export async function createMoneyVariable() {
-  const store = await load("store.json", { autoSave: false });
-
-  if (!(await store.has("money"))) {
-    await store.set("money", 0);
-    await store.save();
-  }
+  await invoke("initialize_money_variable");
 }

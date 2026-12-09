@@ -6,8 +6,24 @@ fn greet(name: &str) -> String {
     format!("Hello, {}! You've been greeted from Rust!", name)
 }
 
+fn ensure_money_variable(app: &tauri::AppHandle) -> Result<(), String> {
+    let store = app.store("store.json").map_err(|error| error.to_string())?;
+    if store.get("money").is_none() {
+        store.set("money", serde_json::Value::from(0));
+        store.save().map_err(|error| error.to_string())?;
+    }
+
+    Ok(())
+}
+
+#[tauri::command]
+fn initialize_money_variable(app: tauri::AppHandle) -> Result<(), String> {
+    ensure_money_variable(&app)
+}
+
 #[tauri::command]
 fn save_username(app: tauri::AppHandle, username: String) -> Result<(), String> {
+    ensure_money_variable(&app)?;
     let store = app.store("store.json").map_err(|error| error.to_string())?;
     store.set("username", serde_json::Value::String(username));
     store.save().map_err(|error| error.to_string())
@@ -33,7 +49,12 @@ pub fn run() {
         .plugin(tauri_plugin_os::init())
         .plugin(tauri_plugin_sql::Builder::new().build())
         .plugin(tauri_plugin_opener::init())
-        .invoke_handler(tauri::generate_handler![greet, save_username, get_username])
+        .invoke_handler(tauri::generate_handler![
+            greet,
+            initialize_money_variable,
+            save_username,
+            get_username
+        ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
 }

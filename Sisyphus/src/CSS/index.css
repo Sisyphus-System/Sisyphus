@@ -18,10 +18,10 @@
     sans-serif;
 }
 .welcome-title {
-  color: white;
+  color: orange;
   text-align: center;
   margin-top: 20%;
-  font-size: 3rem;
+  font-size: 2rem;
   font-family:
     "Inter Variable",
     system-ui,
@@ -56,7 +56,7 @@
   font-size: 1.2rem;
   background-color: #1e1e1e;
   color: white;
-  border: none;
+  border: 0.5px solid orange;
   border-radius: 10px;
   cursor: pointer;
   font-family:
@@ -333,13 +333,13 @@
 /* Checked, Indeterminate */
 .cl-checkbox > input:checked,
 .cl-checkbox > input:indeterminate {
-  background-color: #018786;
+  background-color: orange;
 }
 
 .cl-checkbox > input:checked + span::before,
 .cl-checkbox > input:indeterminate + span::before {
-  border-color: #018786;
-  background-color: #018786;
+  border-color: orange;
+  background-color: orange;
 }
 
 .cl-checkbox > input:checked + span::after,
@@ -422,4 +422,45 @@
     system-ui,
     -apple-system,
     sans-serif;
+}
+
+.welcome-logo {
+  display: block;
+  margin: 20px auto;
+  -webkit-animation: puff-in-center 0.7s cubic-bezier(0.47, 0, 0.745, 0.715)
+    both;
+  animation: puff-in-center 0.7s cubic-bezier(0.47, 0, 0.745, 0.715) both;
+}
+
+@-webkit-keyframes puff-in-center {
+  0% {
+    -webkit-transform: scale(2);
+    transform: scale(2);
+    -webkit-filter: blur(4px);
+    filter: blur(4px);
+    opacity: 0;
+  }
+  100% {
+    -webkit-transform: scale(1);
+    transform: scale(1);
+    -webkit-filter: blur(0px);
+    filter: blur(0px);
+    opacity: 1;
+  }
+}
+@keyframes puff-in-center {
+  0% {
+    -webkit-transform: scale(2);
+    transform: scale(2);
+    -webkit-filter: blur(4px);
+    filter: blur(4px);
+    opacity: 0;
+  }
+  100% {
+    -webkit-transform: scale(1);
+    transform: scale(1);
+    -webkit-filter: blur(0px);
+    filter: blur(0px);
+    opacity: 1;
+  }
 }
