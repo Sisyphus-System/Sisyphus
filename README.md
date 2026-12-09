@@ -1,5 +1,6 @@
 # Sisyphus
 
+![App_Logo](https://tenox.vortex-smp.fr/assets/64x64.png)
 A work companion app with a cute companion
 
 ## Table of Contents
@@ -46,7 +47,7 @@ I recommend to use the release because it's the only version that is verify and 
 
 ## Contributing
 
-Contributions are welcome! All you need to know is write in : https://github.com/TenoxleGOAT/Sisyphus/blob/main/CONTRIBUTING.MD
+Contributions are welcome! All you need to know is write in : https://github.com/TenoxleGOAT/Sisyphus/blob/main/CONTRIBUTING.md
 
 ## License
 
