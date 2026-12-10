@@ -49,7 +49,7 @@ I recommend to use the release because it's the only version that is verify and 
 
 ## Contributing
 
-Contributions are welcome! All you need to know is write in : https://github.com/TenoxleGOAT/Sisyphus/blob/main/CONTRIBUTING.md
+Contributions are welcome! All you need to know is write in [CONTRIBUTING](CONTRIBUTING)
 
 ## License
 
