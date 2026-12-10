@@ -1,9 +1,20 @@
 name: Build Sisyphus (AppImage, Windows)
 
 on:
-  push:
+   push:
     branches:
       - main
+    paths-ignore:
+      - '**.md'
+      - 'LICENSE*'
+      - 'CODEOWNERS'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '.github/PULL_REQUEST_TEMPLATE*'
+      - '.github/FUNDING.yml'
+      - '.github/dependabot.yml'
+      - '.github/CODEOWNERS'
+      - '.gitignore'
+      - '.gitattributes'
   workflow_dispatch:
 
 permissions:
