@@ -6,6 +6,7 @@ Thanks for helping improve Sisyphus. Bug fixes, improvements, and new examples a
 
 - Node.js 22 or later
 - Git
+- Tauri dependecies (RUST/C++ Compiler) All data available at : https://v2.tauri.app/start/prerequisites/
 
 ## Set up your environment
 
@@ -26,9 +27,8 @@ npm run tauri dev
 
 - Link the issue your PR closes.
 - Add or update tests for any behavior change.
-- Add a changeset for anything that changes the public API.
 - One approving review from a maintainer is required to merge.
-- Maintainers aim to respond within three working days.
+- Maintainers aim to respond within seven working days.
 
 ## Code style
 
@@ -37,7 +37,7 @@ npm run tauri dev
 ## Reporting bugs and requesting features
 
 - Search existing issues before opening a new one.
-- For bugs, include the SDK version, runtime, a minimal reproduction, and the full error.
+- For bugs, include the software version, runtime, a minimal reproduction, and the full error.
 - Report security issues privately to tenox.pro.officiel@gmail , not in public issues.
 
 ## Code of conduct and license
