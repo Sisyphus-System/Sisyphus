@@ -49,7 +49,7 @@ I recommend to use the release because it's the only version that is verify and 
 
 ## Contributing
 
-Contributions are welcome! All you need to know is write in [CONTRIBUTING](CONTRIBUTING)
+Contributions are welcome! All you need to know is write in [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## License
 
