@@ -1,32 +1,49 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Welcome To Sisyphus</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="/CSS/fonts.css" />
+    <meta name="theme-color" content="#151515" />
+    <title>Bienvenue — Sisyphus</title>
     <link rel="stylesheet" href="/CSS/index.css" />
     <script type="module" src="/Script/app.js"></script>
   </head>
   <body
-    data-title="Welcome To Sisyphus"
+    data-title="Bienvenue — Sisyphus"
     data-maximizable="false"
     class="body-index"
   >
-    <h2 class="welcome-title">Welcome To Sisyphus</h2>
-    <img
-      src="/logo.png"
-      alt="Sisyphus Logo"
-      class="welcome-logo"
-      width="128"
-      height="128"
-    />
-    <button id="get-started-button" type="button" class="welcome-button">
-      <a href="user-creation.html" class="get-started-button">Get Started</a>
-    </button>
+    <main class="welcome-panel">
+      <img
+        src="/logo.png"
+        alt=""
+        class="welcome-logo"
+        width="72"
+        height="72"
+      />
+      <p class="welcome-eyebrow">Votre espace de concentration</p>
+      <h1 class="welcome-title">Donnez du rythme à votre concentration</h1>
+      <p class="welcome-description">
+        Avancez à votre rythme, une session après l’autre.
+      </p>
+      <a
+        id="get-started-button"
+        href="/user-creation.html"
+        class="welcome-button"
+      >
+        Commencer
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="2"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 12h14M12 5l7 7-7 7" />
+        </svg>
+      </a>
+    </main>
   </body>
 </html>

@@ -1,6 +1,22 @@
 const { invoke } = window.__TAURI__.core;
 const { getCurrentWindow } = window.__TAURI__.window;
 
+function initializeTheme() {
+  const themeToggle = document.getElementById("dark-mode-toggle");
+  const initialTheme =
+    localStorage.getItem("sisyphus-theme") === "light" ? "light" : "dark";
+
+  document.documentElement.dataset.theme = initialTheme;
+  if (!themeToggle) return;
+
+  themeToggle.checked = initialTheme === "dark";
+  themeToggle.addEventListener("change", () => {
+    const theme = themeToggle.checked ? "dark" : "light";
+    document.documentElement.dataset.theme = theme;
+    localStorage.setItem("sisyphus-theme", theme);
+  });
+}
+
 async function initializeMoneyVariable() {
   await invoke("initialize_money_variable");
 }
@@ -25,10 +41,6 @@ function initializeHomePage() {
     .catch((error) =>
       console.error("Failed to initialize money variable on app launch", error),
     );
-
-  getStartedButton.addEventListener("click", () => {
-    window.location.href = "/user-creation.html";
-  });
 
   redirectIfUsernameExists();
 }
@@ -58,7 +70,7 @@ function initializeUserCreationPage() {
 
     const username = input.value.trim();
     if (!username) {
-      input.setCustomValidity("Please enter a username.");
+      input.setCustomValidity("Veuillez saisir votre prénom.");
       input.focus();
       input.reportValidity();
       return;
@@ -72,7 +84,7 @@ function initializeUserCreationPage() {
       window.location.href = "compteur.html";
     } catch (error) {
       const errorMessage = document.getElementById("save-error");
-      errorMessage.textContent = `Could not complete setup: ${String(error)}`;
+      errorMessage.textContent = `Impossible de terminer la configuration : ${String(error)}`;
       errorMessage.hidden = false;
       console.error("Failed to complete setup", error);
     }
@@ -86,11 +98,13 @@ function initializeTimer() {
   const resetButton = document.getElementById("resetBtn");
   if (!timerDisplay || !startButton || !pauseButton || !resetButton) return;
 
-  let intervalId;
+  let intervalId = null;
   let seconds = 0;
 
   function update() {
-    const hours = Math.floor(seconds / 3600).toString().padStart(2, "0");
+    const hours = Math.floor(seconds / 3600)
+      .toString()
+      .padStart(2, "0");
     const minutes = Math.floor((seconds % 3600) / 60)
       .toString()
       .padStart(2, "0");
@@ -99,6 +113,8 @@ function initializeTimer() {
   }
 
   startButton.addEventListener("click", () => {
+    if (intervalId !== null) return;
+
     intervalId = setInterval(() => {
       seconds++;
       update();
@@ -108,13 +124,20 @@ function initializeTimer() {
   });
 
   pauseButton.addEventListener("click", () => {
+    if (intervalId === null) return;
+
     clearInterval(intervalId);
+    intervalId = null;
     startButton.disabled = false;
     pauseButton.disabled = true;
   });
 
   resetButton.addEventListener("click", () => {
-    clearInterval(intervalId);
+    if (intervalId !== null) {
+      clearInterval(intervalId);
+      intervalId = null;
+    }
+
     seconds = 0;
     update();
     startButton.disabled = false;
@@ -122,6 +145,19 @@ function initializeTimer() {
   });
 }
 
+function sendNotification(title, body) {
+  if (Notification.permission === "granted") {
+    new Notification(title, { body });
+  } else if (Notification.permission !== "denied") {
+    Notification.requestPermission().then((permission) => {
+      if (permission === "granted") {
+        new Notification(title, { body });
+      }
+    });
+  }
+}
+
+initializeTheme();
 initializeWindowConfig();
 initializeHomePage();
 initializeUserCreationPage();

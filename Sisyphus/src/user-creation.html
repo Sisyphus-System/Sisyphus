@@ -1,31 +1,44 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>User Creation</title>
-    <link
-      href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css"
-      rel="stylesheet"
-    />
-    <link rel="stylesheet" href="/CSS/fonts.css" />
+    <meta name="theme-color" content="#151515" />
+    <title>Votre prénom — Sisyphus</title>
     <link rel="stylesheet" href="/CSS/index.css" />
     <script type="module" src="/Script/app.js"></script>
   </head>
-  <body data-title="User Creation" data-maximizable="false" class="body-index">
-    <h2 class="welcome-title">How do you want to be called?</h2>
-    <form id="user-creation-form">
-      <input
-        type="text"
-        placeholder="Enter a username"
-        class="user-input"
-        id="username-input"
-        required
+  <body
+    data-title="Votre prénom — Sisyphus"
+    data-maximizable="false"
+    class="body-index"
+  >
+    <main class="welcome-panel">
+      <img
+        src="/logo.png"
+        alt=""
+        class="welcome-logo"
+        width="72"
+        height="72"
       />
-      <p id="save-error" role="alert" hidden></p>
-      <button id="save-username" type="submit" class="welcome-button">
-        <span>Let's go!</span>
-      </button>
-    </form>
+      <p class="welcome-eyebrow">Pour commencer</p>
+      <h1 class="welcome-title">Comment souhaitez-vous être appelé·e&nbsp;?</h1>
+      <form id="user-creation-form" class="user-creation-form">
+        <label for="username-input" class="user-input-label">Votre prénom</label>
+        <input
+          type="text"
+          placeholder="Ex. Camille"
+          class="user-input"
+          id="username-input"
+          name="username"
+          autocomplete="nickname"
+          required
+        />
+        <p id="save-error" class="form-error" role="alert" hidden></p>
+        <button id="save-username" type="submit" class="welcome-button">
+          Continuer
+        </button>
+      </form>
+    </main>
   </body>
 </html>

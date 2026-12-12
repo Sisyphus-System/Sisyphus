@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#151515" />
+    <title>Boutique — Sisyphus</title>
+    <link rel="stylesheet" href="/CSS/index.css" />
+    <script type="module" src="/Script/app.js"></script>
+  </head>
+  <body data-title="Boutique — Sisyphus" class="store-page">
+    <nav class="app-nav" aria-label="Navigation principale">
+      <div class="app-nav-brand">
+        <img src="/logo.png" alt="" width="34" height="34" />
+        <span>Sisyphus</span>
+      </div>
+      <a
+        class="app-nav-item is-active"
+        href="/store.html"
+        aria-current="page"
+        title="Boutique"
+        aria-label="Boutique"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 9h18l-1.5-6h-15L3 9Z" />
+          <path d="M5 9v12h14V9M9 21v-7h6v7" />
+          <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+        </svg>
+        <span>Boutique</span>
+      </a>
+      <button
+        class="app-nav-item"
+        type="button"
+        title="Pomodoro — bientôt disponible"
+        aria-label="Pomodoro, bientôt disponible"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M10 2h4M12 14l3-3" />
+          <circle cx="12" cy="14" r="8" />
+        </svg>
+        <span>Pomodoro</span>
+      </button>
+      <a
+        class="app-nav-item"
+        href="/compteur.html"
+        title="Concentration"
+        aria-label="Concentration"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 22h14M5 2h14" />
+          <path
+            d="M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22"
+          />
+        </svg>
+        <span>Concentration</span>
+      </a>
+      <a
+        class="app-nav-item"
+        href="/settings.html"
+        title="Paramètres"
+        aria-label="Paramètres"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
+          />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span>Paramètres</span>
+      </a>
+    </nav>
+
+    <main class="store-main">
+      <header class="settings-header">
+        <p class="settings-eyebrow">Sisyphus</p>
+        <h1 class="store-title">Boutique</h1>
+        <p class="store-description">
+          Retrouvez ici les options de personnalisation de votre espace.
+        </p>
+      </header>
+      <section class="store-panel" aria-labelledby="store-coming-soon-title">
+        <div class="store-panel-icon" aria-hidden="true">
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M3 9h18l-1.5-6h-15L3 9Z" />
+            <path d="M5 9v12h14V9M9 21v-7h6v7" />
+            <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+          </svg>
+        </div>
+        <h2 id="store-coming-soon-title" class="store-panel-title">
+          Bientôt disponible
+        </h2>
+        <p class="store-panel-copy">
+          La boutique est en préparation. Vous pourrez bientôt y découvrir de
+          nouvelles façons de personnaliser votre expérience.
+        </p>
+        <a class="welcome-button" href="/compteur.html">
+          Retour au chronomètre
+        </a>
+      </section>
+    </main>
+  </body>
+</html>

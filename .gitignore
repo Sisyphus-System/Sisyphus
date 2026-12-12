@@ -80,3 +80,4 @@ coverage/
 *.local
 /Microsoft/
 /.vscode/
+/.agents/

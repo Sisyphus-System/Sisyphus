@@ -1,19 +1,24 @@
 <!doctype html>
-<html lang="en">
+<html lang="fr">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Settings</title>
+    <meta name="theme-color" content="#151515" />
+    <title>Paramètres — Sisyphus</title>
     <link rel="stylesheet" href="/CSS/index.css" />
     <script type="module" src="/Script/app.js"></script>
   </head>
-  <body data-title="Settings" class="settings-page">
+  <body data-title="Paramètres — Sisyphus" class="settings-page">
     <nav class="app-nav" aria-label="Navigation principale">
-      <button
+      <div class="app-nav-brand">
+        <img src="/logo.png" alt="" width="34" height="34" />
+        <span>Sisyphus</span>
+      </div>
+      <a
         class="app-nav-item"
-        type="button"
-        disabled
-        title="Boutique — bientôt disponible"
+        href="/store.html"
+        title="Boutique"
+        aria-label="Boutique"
       >
         <svg
           aria-hidden="true"
@@ -29,12 +34,13 @@
           <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
         </svg>
         <span>Boutique</span>
-      </button>
+      </a>
       <button
         class="app-nav-item"
         type="button"
         disabled
         title="Pomodoro — bientôt disponible"
+        aria-label="Pomodoro, bientôt disponible"
       >
         <svg
           aria-hidden="true"
@@ -53,8 +59,8 @@
       <a
         class="app-nav-item"
         href="/compteur.html"
-        aria-current="page"
-        title="Compteur"
+        title="Concentration"
+        aria-label="Concentration"
       >
         <svg
           aria-hidden="true"
@@ -70,24 +76,23 @@
             d="M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22"
           />
         </svg>
-        <span>Compteur</span>
+        <span>Concentration</span>
       </a>
       <a
         class="app-nav-item is-active"
         href="/settings.html"
+        aria-current="page"
         title="Paramètres"
+        aria-label="Paramètres"
       >
         <svg
-          xmlns="http://www.w3.org/2000/svg"
-          width="24"
-          height="24"
+          aria-hidden="true"
           viewBox="0 0 24 24"
           fill="none"
           stroke="currentColor"
-          stroke-width="2"
+          stroke-width="1.8"
           stroke-linecap="round"
           stroke-linejoin="round"
-          class="lucide lucide-settings preview-icon"
         >
           <path
             d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
@@ -98,30 +103,96 @@
       </a>
     </nav>
 
-    <h2 class="settings-title">Paramètres</h2>
-    <div class="settings-container">
- 
-<label class="cl-checkbox" id="dark-mode-toggle">
-  <input checked="" type="checkbox">
-  <span>Light Mode toggle</span>
-</label>
-<br>
-<label class="cl-checkbox">
-  <input checked="" type="checkbox" id="notifications-toggle" />
-  <span>Notifications Toggle</span>
-</label>
-<br>
-        <input type="range" id="sound-toggle" min="0" max="100" />
-        <label for="sound-toggle" class="son-label">Son</label>
+    <main class="settings-main">
+      <header class="settings-header">
+        <p class="settings-eyebrow">Personnalisation</p>
+        <h1 class="settings-title">Paramètres</h1>
+        <p class="settings-description">
+          Ajustez l’apparence de Sisyphus selon vos préférences.
+        </p>
+      </header>
 
+      <section class="settings-section" aria-labelledby="appearance-title">
+        <h2 id="appearance-title" class="settings-section-title">Apparence</h2>
+        <div class="settings-row">
+          <div class="settings-row-copy">
+            <label
+              id="theme-setting-title"
+              class="settings-row-title"
+              for="dark-mode-toggle"
+            >
+              Mode sombre
+            </label>
+            <span
+              id="theme-setting-description"
+              class="settings-row-description"
+            >
+              Conserver le thème sombre dans toute l’application.
+            </span>
+          </div>
+          <input
+            id="dark-mode-toggle"
+            class="setting-switch"
+            type="checkbox"
+            role="switch"
+            aria-labelledby="theme-setting-title"
+            aria-describedby="theme-setting-description"
+            checked
+          />
+        </div>
+      </section>
 
-
-
-
-
-
-
-
-
+      <section class="settings-section" aria-labelledby="preferences-title">
+        <h2 id="preferences-title" class="settings-section-title">
+          Préférences
+        </h2>
+        <div class="settings-row">
+          <div class="settings-row-copy">
+            <label
+              id="notifications-setting-title"
+              class="settings-row-title"
+              for="notifications-toggle"
+            >
+              Notifications de session
+            </label>
+            <span class="settings-row-description">
+              Les alertes seront disponibles prochainement.
+            </span>
+          </div>
+          <input
+            id="notifications-toggle"
+            class="setting-switch"
+            type="checkbox"
+            role="switch"
+            aria-labelledby="notifications-setting-title"
+            disabled
+          />
+        </div>
+        <div class="settings-row">
+          <div class="settings-row-copy">
+            <label
+              id="sound-setting-title"
+              class="settings-row-title"
+              for="sound-toggle"
+            >
+              Volume sonore
+            </label>
+            <span class="settings-row-description">
+              Le réglage du son sera disponible prochainement.
+            </span>
+          </div>
+          <input
+            id="sound-toggle"
+            class="setting-range"
+            type="range"
+            min="0"
+            max="100"
+            value="0"
+            aria-labelledby="sound-setting-title"
+            disabled
+          />
+        </div>
+      </section>
+    </main>
   </body>
 </html>
