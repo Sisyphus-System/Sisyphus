@@ -1,0 +1,53 @@
+name: Automatic Version Bump
+
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: version-bump
+  cancel-in-progress: false
+
+jobs:
+  bump-version:
+    name: Increment version
+    runs-on: ubuntu-latest
+
+    # Prevent infinite loops if the bot commit triggers the workflow
+    if: github.actor != 'github-actions[bot]'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Increment version
+        working-directory: Sisyphus
+        run: npm version patch --no-git-tag-version
+
+      - name: Commit changes
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+          git add Sisyphus/package.json Sisyphus/package-lock.json
+
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+            exit 0
+          fi
+
+          VERSION=$(node -p "require('./Sisyphus/package.json').version")
+
+          git commit -m "chore: bump version to v$VERSION"
+          git push
