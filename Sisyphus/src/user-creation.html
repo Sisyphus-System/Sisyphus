@@ -9,7 +9,7 @@
     <script type="module" src="/Script/app.js"></script>
   </head>
   <body
-    data-title="Votre prénom — Sisyphus"
+    data-title-key="document.title.setup"
     data-maximizable="false"
     class="body-index"
   >
@@ -21,13 +21,14 @@
         width="72"
         height="72"
       />
-      <p class="welcome-eyebrow">Pour commencer</p>
-      <h1 class="welcome-title">Comment souhaitez-vous être appelé·e&nbsp;?</h1>
+      <p class="welcome-eyebrow" data-i18n="setup.eyebrow">Pour commencer</p>
+      <h1 class="welcome-title" data-i18n="setup.title">Comment souhaitez-vous être appelé·e?</h1>
       <form id="user-creation-form" class="user-creation-form">
-        <label for="username-input" class="user-input-label">Votre prénom</label>
+        <label for="username-input" class="user-input-label" data-i18n="setup.label">Votre prénom</label>
         <input
           type="text"
           placeholder="Ex. Camille"
+          data-i18n-placeholder="setup.placeholder"
           class="user-input"
           id="username-input"
           name="username"
@@ -36,7 +37,7 @@
         />
         <p id="save-error" class="form-error" role="alert" hidden></p>
         <button id="save-username" type="submit" class="welcome-button">
-          Continuer
+          <span data-i18n="setup.continue">Continuer</span>
         </button>
       </form>
     </main>

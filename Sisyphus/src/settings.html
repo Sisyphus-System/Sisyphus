@@ -8,8 +8,8 @@
     <link rel="stylesheet" href="/CSS/index.css" />
     <script type="module" src="/Script/app.js"></script>
   </head>
-  <body data-title="Paramètres — Sisyphus" class="settings-page">
-    <nav class="app-nav" aria-label="Navigation principale">
+  <body data-title-key="document.title.settings" class="settings-page">
+    <nav class="app-nav" data-i18n-aria-label="nav.main" aria-label="Navigation principale">
       <div class="app-nav-brand">
         <img src="/logo.png" alt="" width="34" height="34" />
         <span>Sisyphus</span>
@@ -17,6 +17,8 @@
       <a
         class="app-nav-item"
         href="/store.html"
+        data-i18n-title="nav.store"
+        data-i18n-aria-label="nav.store"
         title="Boutique"
         aria-label="Boutique"
       >
@@ -33,14 +35,16 @@
           <path d="M5 9v12h14V9M9 21v-7h6v7" />
           <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
         </svg>
-        <span>Boutique</span>
+        <span data-i18n="nav.store">Boutique</span>
       </a>
       <button
         class="app-nav-item"
         type="button"
         disabled
+        data-i18n-title="nav.pomodoroSoon"
+        data-i18n-aria-label="nav.pomodoroSoon"
         title="Pomodoro — bientôt disponible"
-        aria-label="Pomodoro, bientôt disponible"
+        aria-label="Pomodoro — bientôt disponible"
       >
         <svg
           aria-hidden="true"
@@ -54,11 +58,13 @@
           <path d="M10 2h4M12 14l3-3" />
           <circle cx="12" cy="14" r="8" />
         </svg>
-        <span>Pomodoro</span>
+        <span data-i18n="nav.pomodoro">Pomodoro</span>
       </button>
       <a
         class="app-nav-item"
         href="/compteur.html"
+        data-i18n-title="nav.timer"
+        data-i18n-aria-label="nav.timer"
         title="Concentration"
         aria-label="Concentration"
       >
@@ -76,12 +82,14 @@
             d="M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22"
           />
         </svg>
-        <span>Concentration</span>
+        <span data-i18n="nav.timer">Concentration</span>
       </a>
       <a
         class="app-nav-item is-active"
         href="/settings.html"
         aria-current="page"
+        data-i18n-title="nav.settings"
+        data-i18n-aria-label="nav.settings"
         title="Paramètres"
         aria-label="Paramètres"
       >
@@ -99,33 +107,35 @@
           />
           <circle cx="12" cy="12" r="3" />
         </svg>
-        <span>Paramètres</span>
+        <span data-i18n="nav.settings">Paramètres</span>
       </a>
     </nav>
 
     <main class="settings-main">
       <header class="settings-header">
-        <p class="settings-eyebrow">Personnalisation</p>
-        <h1 class="settings-title">Paramètres</h1>
-        <p class="settings-description">
+        <p class="settings-eyebrow" data-i18n="settings.eyebrow">Personnalisation</p>
+        <h1 class="settings-title" data-i18n="settings.title">Paramètres</h1>
+        <p class="settings-description" data-i18n="settings.description">
           Ajustez l’apparence de Sisyphus selon vos préférences.
         </p>
       </header>
 
       <section class="settings-section" aria-labelledby="appearance-title">
-        <h2 id="appearance-title" class="settings-section-title">Apparence</h2>
+        <h2 id="appearance-title" class="settings-section-title" data-i18n="settings.appearance">Apparence</h2>
         <div class="settings-row">
           <div class="settings-row-copy">
             <label
               id="theme-setting-title"
               class="settings-row-title"
               for="dark-mode-toggle"
+              data-i18n="settings.theme"
             >
               Mode sombre
             </label>
             <span
               id="theme-setting-description"
               class="settings-row-description"
+              data-i18n="settings.themeDescription"
             >
               Conserver le thème sombre dans toute l’application.
             </span>
@@ -143,19 +153,48 @@
       </section>
 
       <section class="settings-section" aria-labelledby="preferences-title">
-        <h2 id="preferences-title" class="settings-section-title">
+        <h2 id="preferences-title" class="settings-section-title" data-i18n="settings.preferences">
           Préférences
         </h2>
+        <div class="settings-row">
+          <div class="settings-row-copy">
+            <label
+              id="language-setting-title"
+              class="settings-row-title"
+              for="language-select"
+              data-i18n="settings.language"
+            >
+              Langue
+            </label>
+            <span
+              id="language-setting-description"
+              class="settings-row-description"
+              data-i18n="settings.languageDescription"
+            >
+              Choisissez la langue affichée dans l’application.
+            </span>
+          </div>
+          <select
+            id="language-select"
+            class="setting-select"
+            aria-labelledby="language-setting-title"
+            aria-describedby="language-setting-description"
+          >
+            <option value="fr">Français</option>
+            <option value="en">English</option>
+          </select>
+        </div>
         <div class="settings-row">
           <div class="settings-row-copy">
             <label
               id="notifications-setting-title"
               class="settings-row-title"
               for="notifications-toggle"
+              data-i18n="settings.notifications"
             >
               Notifications de session
             </label>
-            <span class="settings-row-description">
+            <span class="settings-row-description" data-i18n="settings.notificationsDescription">
               Les alertes seront disponibles prochainement.
             </span>
           </div>
@@ -174,10 +213,11 @@
               id="sound-setting-title"
               class="settings-row-title"
               for="sound-toggle"
+              data-i18n="settings.sound"
             >
               Volume sonore
             </label>
-            <span class="settings-row-description">
+            <span class="settings-row-description" data-i18n="settings.soundDescription">
               Le réglage du son sera disponible prochainement.
             </span>
           </div>

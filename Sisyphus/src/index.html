@@ -9,7 +9,7 @@
     <script type="module" src="/Script/app.js"></script>
   </head>
   <body
-    data-title="Bienvenue — Sisyphus"
+    data-title-key="document.title.welcome"
     data-maximizable="false"
     class="body-index"
   >
@@ -21,9 +21,9 @@
         width="72"
         height="72"
       />
-      <p class="welcome-eyebrow">Votre espace de concentration</p>
-      <h1 class="welcome-title">Donnez du rythme à votre concentration</h1>
-      <p class="welcome-description">
+      <p class="welcome-eyebrow" data-i18n="welcome.eyebrow">Votre espace de concentration</p>
+      <h1 class="welcome-title" data-i18n="welcome.title">Donnez du rythme à votre concentration</h1>
+      <p class="welcome-description" data-i18n="welcome.description">
         Avancez à votre rythme, une session après l’autre.
       </p>
       <a
@@ -31,7 +31,7 @@
         href="/user-creation.html"
         class="welcome-button"
       >
-        Commencer
+        <span data-i18n="welcome.button">Commencer</span>
         <svg
           aria-hidden="true"
           viewBox="0 0 24 24"

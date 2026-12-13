@@ -80,3 +80,6 @@ coverage/
 *.local
 /Microsoft/
 /.vscode/
+/analyse/**
+analyse
+/analyse/audit-figma.md
