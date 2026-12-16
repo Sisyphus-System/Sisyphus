@@ -38,7 +38,7 @@ npm run tauri dev
 
 - Search existing issues before opening a new one.
 - For bugs, include the software version, runtime, a minimal reproduction, and the full error.
-- Report security issues privately to tenox.pro.officiel@gmail , not in public issues.
+- Report security issues privately in the Security Tab , not in public issues.
 
 ## Code of conduct and license
 
