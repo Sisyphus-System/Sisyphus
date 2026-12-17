@@ -211,6 +211,9 @@ function initializeUserCreationPage() {
 
 const SESSION_LIVE_KEY = "sisyphus-session-live";
 
+let currentSession = createSession();
+let heartbeatId = null;
+
 async function loadSession() {
   try {
     return normalizeSession(await invoke("get_session"));
@@ -226,76 +229,93 @@ function saveSession(session) {
   );
 }
 
-async function initializeTimer() {
+function startHeartbeat() {
+  if (heartbeatId !== null) return;
+
+  heartbeatId = setInterval(() => {
+    if (!currentSession.running) return;
+
+    currentSession = foldSession(currentSession);
+    saveSession(currentSession);
+  }, SESSION_HEARTBEAT_MS);
+}
+
+function stopHeartbeat() {
+  if (heartbeatId === null) return;
+
+  clearInterval(heartbeatId);
+  heartbeatId = null;
+}
+
+function applySession(next, persist = true) {
+  currentSession = next;
+  if (persist) saveSession(next);
+  if (next.running) startHeartbeat();
+  else stopHeartbeat();
+}
+
+// Every page keeps the checkpoint alive, not just the timer page, so closing the
+// app from the store or the settings cannot turn active minutes into an offline
+// gap that `settleSession` then clamps away.
+async function initializeSession() {
+  const stored = await loadSession();
+  let next = stored;
+
+  if (sessionStorage.getItem(SESSION_LIVE_KEY) !== "1") {
+    sessionStorage.setItem(SESSION_LIVE_KEY, "1");
+    next = settleSession(stored);
+  }
+
+  applySession(next, next !== stored);
+}
+
+function initializeTimer() {
   const timerDisplay = document.getElementById("timer");
   const startButton = document.getElementById("startBtn");
   const pauseButton = document.getElementById("pauseBtn");
   const resetButton = document.getElementById("resetBtn");
   if (!timerDisplay || !startButton || !pauseButton || !resetButton) return;
 
-  let session = await loadSession();
-  if (sessionStorage.getItem(SESSION_LIVE_KEY) !== "1") {
-    sessionStorage.setItem(SESSION_LIVE_KEY, "1");
-    const settled = settleSession(session);
-    if (settled !== session) {
-      session = settled;
-      saveSession(session);
-    }
-  }
-
   let tickerId = null;
-  let heartbeatId = null;
 
   function render() {
-    timerDisplay.textContent = formatDuration(elapsedMs(session));
+    timerDisplay.textContent = formatDuration(elapsedMs(currentSession));
   }
 
   function syncControls() {
-    startButton.disabled = session.running;
-    pauseButton.disabled = !session.running;
+    startButton.disabled = currentSession.running;
+    pauseButton.disabled = !currentSession.running;
   }
 
-  function stopTimers() {
-    if (tickerId !== null) {
-      clearInterval(tickerId);
-      tickerId = null;
-    }
+  function stopTicker() {
+    if (tickerId === null) return;
 
-    if (heartbeatId !== null) {
-      clearInterval(heartbeatId);
-      heartbeatId = null;
-    }
+    clearInterval(tickerId);
+    tickerId = null;
   }
 
-  function startTimers() {
-    stopTimers();
+  function startTicker() {
+    stopTicker();
     tickerId = setInterval(render, 250);
-    heartbeatId = setInterval(() => {
-      session = foldSession(session);
-      saveSession(session);
-    }, SESSION_HEARTBEAT_MS);
   }
 
   startButton.addEventListener("click", () => {
-    session = startSession(session);
-    saveSession(session);
+    applySession(startSession(currentSession));
     render();
     syncControls();
-    startTimers();
+    startTicker();
   });
 
   pauseButton.addEventListener("click", () => {
-    session = pauseSession(session);
-    saveSession(session);
-    stopTimers();
+    applySession(pauseSession(currentSession));
+    stopTicker();
     render();
     syncControls();
   });
 
   resetButton.addEventListener("click", () => {
-    session = resetSession();
-    saveSession(session);
-    stopTimers();
+    applySession(resetSession());
+    stopTicker();
     render();
     syncControls();
   });
@@ -304,8 +324,8 @@ async function initializeTimer() {
 
   render();
   syncControls();
-  if (session.running) {
-    startTimers();
+  if (currentSession.running) {
+    startTicker();
   }
 }
 
@@ -313,10 +333,11 @@ async function initializeApp() {
   await loadLanguageConfig();
   initializeTheme();
   initializeLanguage();
+  await initializeSession();
   await initializeWindowConfig();
   initializeHomePage();
   initializeUserCreationPage();
-  await initializeTimer();
+  initializeTimer();
 }
 
 initializeApp().catch((error) => {
