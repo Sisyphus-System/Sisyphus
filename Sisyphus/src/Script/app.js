@@ -1,9 +1,13 @@
 import {
   createSession,
   elapsedMs,
+  foldSession,
   formatDuration,
+  normalizeSession,
   pauseSession,
   resetSession,
+  SESSION_HEARTBEAT_MS,
+  settleSession,
   startSession,
 } from "./session.js";
 
@@ -205,15 +209,42 @@ function initializeUserCreationPage() {
   });
 }
 
-function initializeTimer() {
+const SESSION_LIVE_KEY = "sisyphus-session-live";
+
+async function loadSession() {
+  try {
+    return normalizeSession(await invoke("get_session"));
+  } catch (error) {
+    console.error("Failed to load the saved session", error);
+    return createSession();
+  }
+}
+
+function saveSession(session) {
+  return invoke("save_session", { session }).catch((error) =>
+    console.error("Failed to save the session", error),
+  );
+}
+
+async function initializeTimer() {
   const timerDisplay = document.getElementById("timer");
   const startButton = document.getElementById("startBtn");
   const pauseButton = document.getElementById("pauseBtn");
   const resetButton = document.getElementById("resetBtn");
   if (!timerDisplay || !startButton || !pauseButton || !resetButton) return;
 
-  let session = createSession();
+  let session = await loadSession();
+  if (sessionStorage.getItem(SESSION_LIVE_KEY) !== "1") {
+    sessionStorage.setItem(SESSION_LIVE_KEY, "1");
+    const settled = settleSession(session);
+    if (settled !== session) {
+      session = settled;
+      saveSession(session);
+    }
+  }
+
   let tickerId = null;
+  let heartbeatId = null;
 
   function render() {
     timerDisplay.textContent = formatDuration(elapsedMs(session));
@@ -224,41 +255,58 @@ function initializeTimer() {
     pauseButton.disabled = !session.running;
   }
 
-  function stopTicker() {
-    if (tickerId === null) return;
+  function stopTimers() {
+    if (tickerId !== null) {
+      clearInterval(tickerId);
+      tickerId = null;
+    }
 
-    clearInterval(tickerId);
-    tickerId = null;
+    if (heartbeatId !== null) {
+      clearInterval(heartbeatId);
+      heartbeatId = null;
+    }
   }
 
-  function startTicker() {
-    stopTicker();
+  function startTimers() {
+    stopTimers();
     tickerId = setInterval(render, 250);
+    heartbeatId = setInterval(() => {
+      session = foldSession(session);
+      saveSession(session);
+    }, SESSION_HEARTBEAT_MS);
   }
 
   startButton.addEventListener("click", () => {
     session = startSession(session);
+    saveSession(session);
     render();
     syncControls();
-    startTicker();
+    startTimers();
   });
 
   pauseButton.addEventListener("click", () => {
     session = pauseSession(session);
-    stopTicker();
+    saveSession(session);
+    stopTimers();
     render();
     syncControls();
   });
 
   resetButton.addEventListener("click", () => {
     session = resetSession();
-    stopTicker();
+    saveSession(session);
+    stopTimers();
     render();
     syncControls();
   });
 
+  document.addEventListener("visibilitychange", render);
+
   render();
   syncControls();
+  if (session.running) {
+    startTimers();
+  }
 }
 
 async function initializeApp() {
@@ -268,7 +316,7 @@ async function initializeApp() {
   await initializeWindowConfig();
   initializeHomePage();
   initializeUserCreationPage();
-  initializeTimer();
+  await initializeTimer();
 }
 
 initializeApp().catch((error) => {

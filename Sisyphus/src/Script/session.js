@@ -3,6 +3,7 @@
 // lost while the webview throttles timers in the background.
 
 export const RESUME_GRACE_MS = 60_000;
+export const SESSION_HEARTBEAT_MS = 15_000;
 
 export function createSession() {
   return { accumulatedMs: 0, startedAt: null, running: false };
@@ -46,6 +47,30 @@ export function pauseSession(session, now = Date.now()) {
 
 export function resetSession() {
   return createSession();
+}
+
+// A session that was still running when the app was closed must not bill the
+// user for the time the app spent offline: cap the unknown gap at `maxGap`.
+export function settleSession(session, now = Date.now(), maxGap = RESUME_GRACE_MS) {
+  if (!session.running) {
+    return session;
+  }
+
+  if (now - session.startedAt <= maxGap) {
+    return session;
+  }
+
+  return { accumulatedMs: session.accumulatedMs + maxGap, startedAt: now, running: true };
+}
+
+// Bank the elapsed time and restart the timestamp window, so a crash or a hard
+// shutdown loses at most one heartbeat.
+export function foldSession(session, now = Date.now()) {
+  if (!session.running) {
+    return session;
+  }
+
+  return { accumulatedMs: elapsedMs(session, now), startedAt: now, running: true };
 }
 
 export function formatDuration(milliseconds) {
