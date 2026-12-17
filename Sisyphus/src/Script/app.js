@@ -1,3 +1,12 @@
+import {
+  createSession,
+  elapsedMs,
+  formatDuration,
+  pauseSession,
+  resetSession,
+  startSession,
+} from "./session.js";
+
 const { invoke } = window.__TAURI__.core;
 const { getCurrentWindow } = window.__TAURI__.window;
 
@@ -203,51 +212,53 @@ function initializeTimer() {
   const resetButton = document.getElementById("resetBtn");
   if (!timerDisplay || !startButton || !pauseButton || !resetButton) return;
 
-  let intervalId = null;
-  let seconds = 0;
+  let session = createSession();
+  let tickerId = null;
 
-  function update() {
-    const hours = Math.floor(seconds / 3600)
-      .toString()
-      .padStart(2, "0");
-    const minutes = Math.floor((seconds % 3600) / 60)
-      .toString()
-      .padStart(2, "0");
-    const remainingSeconds = (seconds % 60).toString().padStart(2, "0");
-    timerDisplay.textContent = `${hours}:${minutes}:${remainingSeconds}`;
+  function render() {
+    timerDisplay.textContent = formatDuration(elapsedMs(session));
+  }
+
+  function syncControls() {
+    startButton.disabled = session.running;
+    pauseButton.disabled = !session.running;
+  }
+
+  function stopTicker() {
+    if (tickerId === null) return;
+
+    clearInterval(tickerId);
+    tickerId = null;
+  }
+
+  function startTicker() {
+    stopTicker();
+    tickerId = setInterval(render, 250);
   }
 
   startButton.addEventListener("click", () => {
-    if (intervalId !== null) return;
-
-    intervalId = setInterval(() => {
-      seconds++;
-      update();
-    }, 1000);
-    startButton.disabled = true;
-    pauseButton.disabled = false;
+    session = startSession(session);
+    render();
+    syncControls();
+    startTicker();
   });
 
   pauseButton.addEventListener("click", () => {
-    if (intervalId === null) return;
-
-    clearInterval(intervalId);
-    intervalId = null;
-    startButton.disabled = false;
-    pauseButton.disabled = true;
+    session = pauseSession(session);
+    stopTicker();
+    render();
+    syncControls();
   });
 
   resetButton.addEventListener("click", () => {
-    if (intervalId !== null) {
-      clearInterval(intervalId);
-      intervalId = null;
-    }
-
-    seconds = 0;
-    update();
-    startButton.disabled = false;
-    pauseButton.disabled = true;
+    session = resetSession();
+    stopTicker();
+    render();
+    syncControls();
   });
+
+  render();
+  syncControls();
 }
 
 async function initializeApp() {
