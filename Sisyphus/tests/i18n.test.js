@@ -60,16 +60,27 @@ function boot({
     "[data-i18n-aria-label]": [element({ i18nAriaLabel: "settings.language" })],
   };
 
+  const documentElement = {
+    lang: "fr",
+    pending: true,
+    dataset: titleKey === null ? {} : { titleKey },
+    removeAttribute() {
+      this.pending = false;
+    },
+  };
+
   const document = {
     body: {},
     title: "Sisyphus",
-    documentElement: { lang: "fr", dataset: titleKey === null ? {} : { titleKey } },
+    documentElement,
     querySelectorAll: (selector) => nodes[selector] ?? [],
   };
 
+  const timers = [];
   const sandbox = {
     document,
     console,
+    setTimeout: (fn, ms) => timers.push(ms),
     localStorage: {
       getItem: (key) => (values.has(key) ? values.get(key) : null),
       setItem: (key, value) => values.set(key, String(value)),
@@ -79,7 +90,7 @@ function boot({
 
   vm.runInNewContext(source, sandbox);
 
-  return { document, nodes, sandbox, values };
+  return { document, nodes, sandbox, values, timers };
 }
 
 describe("i18n.js", () => {
@@ -141,5 +152,43 @@ describe("i18n.js", () => {
     sandbox.window.SisyphusI18n.cache(config);
 
     assert.deepEqual(JSON.parse(values.get("sisyphus-i18n")), config);
+  });
+});
+
+describe("i18n.js reveal flag", () => {
+  it("reveals the page once the cached language is applied", () => {
+    const { document } = boot({ language: "en" });
+
+    assert.equal(document.documentElement.pending, false);
+  });
+
+  it("keeps the page hidden and schedules a reveal when the cache is cold", () => {
+    const timers = [];
+    const html = {
+      lang: "fr",
+      pending: true,
+      dataset: { titleKey: "document.title.store" },
+      removeAttribute() {
+        this.pending = false;
+      },
+    };
+    const document = {
+      body: {},
+      title: "Sisyphus",
+      documentElement: html,
+      querySelectorAll: () => [],
+    };
+    const sandbox = {
+      document,
+      console,
+      setTimeout: (fn, ms) => timers.push(ms),
+      localStorage: { getItem: () => null, setItem: () => {} },
+    };
+    sandbox.window = sandbox;
+
+    vm.runInNewContext(source, sandbox);
+
+    assert.deepEqual(timers, [1500]);
+    assert.equal(document.documentElement.pending, true);
   });
 });

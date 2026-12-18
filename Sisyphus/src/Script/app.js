@@ -87,11 +87,13 @@ function initializeLanguage() {
         : languageConfig.defaultLanguage;
       localStorage.setItem("sisyphus-language", selectedLanguage);
       translatePage(selectedLanguage);
+      window.SisyphusI18n.ready();
       initializeWindowConfig();
     });
   }
 
   translatePage(language);
+  window.SisyphusI18n.ready();
 }
 
 function initializeTheme() {

@@ -24,6 +24,7 @@
 
 :root {
   color-scheme: dark;
+  background: var(--color-background);
   font-family:
     Inter,
     "Segoe UI",
@@ -72,6 +73,12 @@
 
 * {
   box-sizing: border-box;
+}
+
+/* Pages stay flagged until their language is applied, so the first paint never
+   shows the source language even when the cache is still cold. */
+html[data-i18n-pending] body {
+  visibility: hidden;
 }
 
 body {

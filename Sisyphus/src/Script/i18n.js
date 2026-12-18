@@ -5,6 +5,7 @@
   const CONFIG_KEY = "sisyphus-i18n";
   const LANGUAGE_KEY = "sisyphus-language";
   const THEME_KEY = "sisyphus-theme";
+  const REVEAL_TIMEOUT_MS = 1500;
 
   const bindings = [
     ["[data-i18n]", "i18n", "textContent"],
@@ -51,22 +52,31 @@
     }
   }
 
+  function ready() {
+    document.documentElement.removeAttribute("data-i18n-pending");
+  }
+
   function boot() {
     let config;
     try {
       config = JSON.parse(localStorage.getItem(CONFIG_KEY) ?? "null");
     } catch {
+      setTimeout(ready, REVEAL_TIMEOUT_MS);
       return;
     }
 
-    if (!config?.languages?.[config.defaultLanguage]) return;
+    if (!config?.languages?.[config.defaultLanguage]) {
+      setTimeout(ready, REVEAL_TIMEOUT_MS);
+      return;
+    }
 
     const stored = localStorage.getItem(LANGUAGE_KEY);
     const language = stored && config.languages[stored] ? stored : config.defaultLanguage;
     translatePage(language, config);
+    ready();
   }
 
-  window.SisyphusI18n = { translatePage, cache };
+  window.SisyphusI18n = { translatePage, cache, ready };
 
   document.documentElement.dataset.theme = storedTheme();
   if (document.body) boot();
