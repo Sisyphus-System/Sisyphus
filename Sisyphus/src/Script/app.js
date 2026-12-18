@@ -60,56 +60,11 @@ async function loadLanguageConfig() {
   }
 
   languageConfig = config;
-}
-
-const TITLE_CACHE_KEY = "sisyphus-titles";
-
-function rememberTitle(key, language, title) {
-  try {
-    const titles = JSON.parse(localStorage.getItem(TITLE_CACHE_KEY) ?? "{}");
-    titles[key] = { language, title };
-    localStorage.setItem(TITLE_CACHE_KEY, JSON.stringify(titles));
-  } catch (error) {
-    console.warn("Failed to cache the window title", error);
-  }
-}
-
-function applyPageTitle(language) {
-  const key = document.documentElement.dataset.titleKey;
-  if (!key) return;
-
-  const title =
-    languageConfig.languages[language].translations[key] ??
-    languageConfig.languages[languageConfig.defaultLanguage].translations[key];
-  if (!title) return;
-
-  document.title = title;
-  rememberTitle(key, language, title);
+  window.SisyphusI18n.cache(config);
 }
 
 function translatePage(language = getLanguage()) {
-  const dictionary = languageConfig.languages[language].translations;
-  const fallback = languageConfig.languages[languageConfig.defaultLanguage].translations;
-  const translate = (key) => dictionary[key] ?? fallback[key];
-  document.documentElement.lang = language;
-  applyPageTitle(language);
-
-  document.querySelectorAll("[data-i18n]").forEach((element) => {
-    const translatedText = translate(element.dataset.i18n);
-    if (translatedText) element.textContent = translatedText;
-  });
-  document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
-    const translatedText = translate(element.dataset.i18nPlaceholder);
-    if (translatedText) element.placeholder = translatedText;
-  });
-  document.querySelectorAll("[data-i18n-title]").forEach((element) => {
-    const translatedText = translate(element.dataset.i18nTitle);
-    if (translatedText) element.title = translatedText;
-  });
-  document.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
-    const translatedText = translate(element.dataset.i18nAriaLabel);
-    if (translatedText) element.setAttribute("aria-label", translatedText);
-  });
+  window.SisyphusI18n.translatePage(language, languageConfig);
 }
 
 function initializeLanguage() {
