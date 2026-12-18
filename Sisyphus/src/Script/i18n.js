@@ -56,24 +56,40 @@
     document.documentElement.removeAttribute("data-i18n-pending");
   }
 
-  function boot() {
-    let config;
+  // app.js only reaches setTitle after its lang.json fetch, so the OS title bar
+  // would keep the previous page name for that whole gap. The correct title is
+  // already known here, so hand it over as early as possible.
+  function applyWindowTitle() {
     try {
-      config = JSON.parse(localStorage.getItem(CONFIG_KEY) ?? "null");
-    } catch {
-      setTimeout(ready, REVEAL_TIMEOUT_MS);
-      return;
+      window.__TAURI__?.window
+        .getCurrentWindow()
+        .setTitle(document.title)
+        .catch((error) => console.warn("Failed to set the window title", error));
+    } catch (error) {
+      console.warn("Failed to set the window title", error);
     }
+  }
 
-    if (!config?.languages?.[config.defaultLanguage]) {
+  function boot() {
+    try {
+      let config = null;
+      try {
+        config = JSON.parse(localStorage.getItem(CONFIG_KEY) ?? "null");
+      } catch {
+        config = null;
+      }
+
+      if (!config?.languages?.[config.defaultLanguage]) return;
+
+      const stored = localStorage.getItem(LANGUAGE_KEY);
+      const language = stored && config.languages[stored] ? stored : config.defaultLanguage;
+      translatePage(language, config);
+      ready();
+      applyWindowTitle();
+    } finally {
+      // never leave a blank window behind, whatever happened above
       setTimeout(ready, REVEAL_TIMEOUT_MS);
-      return;
     }
-
-    const stored = localStorage.getItem(LANGUAGE_KEY);
-    const language = stored && config.languages[stored] ? stored : config.defaultLanguage;
-    translatePage(language, config);
-    ready();
   }
 
   window.SisyphusI18n = { translatePage, cache, ready };

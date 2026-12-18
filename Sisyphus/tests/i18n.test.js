@@ -155,6 +155,27 @@ describe("i18n.js", () => {
   });
 });
 
+describe("i18n.js window title", () => {
+  it("hands the translated title to the window before app.js fetches", () => {
+    const calls = [];
+    const { sandbox } = boot({ language: "fr" });
+    sandbox.__TAURI__ = {
+      window: {
+        getCurrentWindow: () => ({
+          setTitle: (title) => {
+            calls.push(title);
+            return Promise.resolve();
+          },
+        }),
+      },
+    };
+
+    vm.runInNewContext(source, sandbox);
+
+    assert.deepEqual(calls, ["Boutique — Sisyphus"]);
+  });
+});
+
 describe("i18n.js reveal flag", () => {
   it("reveals the page once the cached language is applied", () => {
     const { document } = boot({ language: "en" });
@@ -190,5 +211,6 @@ describe("i18n.js reveal flag", () => {
 
     assert.deepEqual(timers, [1500]);
     assert.equal(document.documentElement.pending, true);
+    timers.forEach((ms) => assert.equal(ms, 1500));
   });
 });
