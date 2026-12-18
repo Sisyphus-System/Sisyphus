@@ -1,14 +1,15 @@
 <!doctype html>
-<html lang="fr">
+<html lang="fr" data-title-key="document.title.store" data-i18n-pending>
   <head>
     <meta charset="UTF-8" />
+    <style>html[data-i18n-pending] body { visibility: hidden; }</style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#151515" />
-    <title>Boutique — Sisyphus</title>
+    <title>Sisyphus</title>
     <link rel="stylesheet" href="/CSS/index.css" />
     <script type="module" src="/Script/app.js"></script>
   </head>
-  <body data-title-key="document.title.store" class="store-page">
+  <body class="store-page">
     <nav class="app-nav" data-i18n-aria-label="nav.main" aria-label="Navigation principale">
       <div class="app-nav-brand">
         <img src="/logo.png" alt="" width="34" height="34" />
@@ -146,5 +147,6 @@
         </a>
       </section>
     </main>
+    <script src="/Script/i18n.js"></script>
   </body>
 </html>

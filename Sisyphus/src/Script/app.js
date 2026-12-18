@@ -1,3 +1,16 @@
+import {
+  createSession,
+  elapsedMs,
+  foldSession,
+  formatDuration,
+  normalizeSession,
+  pauseSession,
+  resetSession,
+  SESSION_HEARTBEAT_MS,
+  settleSession,
+  startSession,
+} from "./session.js";
+
 const { invoke } = window.__TAURI__.core;
 const { getCurrentWindow } = window.__TAURI__.window;
 
@@ -47,33 +60,11 @@ async function loadLanguageConfig() {
   }
 
   languageConfig = config;
+  window.SisyphusI18n.cache(config);
 }
 
 function translatePage(language = getLanguage()) {
-  const dictionary = languageConfig.languages[language].translations;
-  const fallback = languageConfig.languages[languageConfig.defaultLanguage].translations;
-  const translate = (key) => dictionary[key] ?? fallback[key];
-  document.documentElement.lang = language;
-  document.title = document.body.dataset.titleKey
-    ? translate(document.body.dataset.titleKey)
-    : document.title;
-
-  document.querySelectorAll("[data-i18n]").forEach((element) => {
-    const translatedText = translate(element.dataset.i18n);
-    if (translatedText) element.textContent = translatedText;
-  });
-  document.querySelectorAll("[data-i18n-placeholder]").forEach((element) => {
-    const translatedText = translate(element.dataset.i18nPlaceholder);
-    if (translatedText) element.placeholder = translatedText;
-  });
-  document.querySelectorAll("[data-i18n-title]").forEach((element) => {
-    const translatedText = translate(element.dataset.i18nTitle);
-    if (translatedText) element.title = translatedText;
-  });
-  document.querySelectorAll("[data-i18n-aria-label]").forEach((element) => {
-    const translatedText = translate(element.dataset.i18nAriaLabel);
-    if (translatedText) element.setAttribute("aria-label", translatedText);
-  });
+  window.SisyphusI18n.translatePage(language, languageConfig);
 }
 
 function initializeLanguage() {
@@ -96,11 +87,13 @@ function initializeLanguage() {
         : languageConfig.defaultLanguage;
       localStorage.setItem("sisyphus-language", selectedLanguage);
       translatePage(selectedLanguage);
+      window.SisyphusI18n.ready();
       initializeWindowConfig();
     });
   }
 
   translatePage(language);
+  window.SisyphusI18n.ready();
 }
 
 function initializeTheme() {
@@ -128,9 +121,8 @@ async function initializeWindowConfig() {
   const currentWindow = getCurrentWindow();
   const isEnabled = (value) => value !== "false";
 
-  const language = getLanguage();
-  const titleKey = dataset.titleKey;
-  const title = titleKey ? getTranslation(titleKey) : dataset.title;
+  const titleKey = document.documentElement.dataset.titleKey;
+  const title = titleKey ? getTranslation(titleKey) : document.title;
   await currentWindow.setTitle(title || "Sisyphus");
   await currentWindow.setMinimizable(isEnabled(dataset.minimizable));
   await currentWindow.setMaximizable(isEnabled(dataset.maximizable));
@@ -196,6 +188,66 @@ function initializeUserCreationPage() {
   });
 }
 
+const SESSION_LIVE_KEY = "sisyphus-session-live";
+
+let currentSession = createSession();
+let heartbeatId = null;
+
+async function loadSession() {
+  try {
+    return normalizeSession(await invoke("get_session"));
+  } catch (error) {
+    console.error("Failed to load the saved session", error);
+    return createSession();
+  }
+}
+
+function saveSession(session) {
+  return invoke("save_session", { session }).catch((error) =>
+    console.error("Failed to save the session", error),
+  );
+}
+
+function startHeartbeat() {
+  if (heartbeatId !== null) return;
+
+  heartbeatId = setInterval(() => {
+    if (!currentSession.running) return;
+
+    currentSession = foldSession(currentSession);
+    saveSession(currentSession);
+  }, SESSION_HEARTBEAT_MS);
+}
+
+function stopHeartbeat() {
+  if (heartbeatId === null) return;
+
+  clearInterval(heartbeatId);
+  heartbeatId = null;
+}
+
+function applySession(next, persist = true) {
+  currentSession = next;
+  if (persist) saveSession(next);
+  if (next.running) startHeartbeat();
+  else stopHeartbeat();
+}
+
+// Every page keeps the checkpoint alive, not just the timer page, so closing the
+// app from the store or the settings cannot turn active minutes into an offline
+// gap that `settleSession` then clamps away.
+async function initializeSession() {
+  const stored = await loadSession();
+  let next = stored;
+
+  if (sessionStorage.getItem(SESSION_LIVE_KEY) !== "1") {
+    sessionStorage.setItem(SESSION_LIVE_KEY, "1");
+    next = settleSession(stored);
+  }
+
+  applySession(next, next !== stored);
+}
+
 function initializeTimer() {
   const timerDisplay = document.getElementById("timer");
   const startButton = document.getElementById("startBtn");
@@ -203,57 +255,64 @@ function initializeTimer() {
   const resetButton = document.getElementById("resetBtn");
   if (!timerDisplay || !startButton || !pauseButton || !resetButton) return;
 
-  let intervalId = null;
-  let seconds = 0;
+  let tickerId = null;
 
-  function update() {
-    const hours = Math.floor(seconds / 3600)
-      .toString()
-      .padStart(2, "0");
-    const minutes = Math.floor((seconds % 3600) / 60)
-      .toString()
-      .padStart(2, "0");
-    const remainingSeconds = (seconds % 60).toString().padStart(2, "0");
-    timerDisplay.textContent = `${hours}:${minutes}:${remainingSeconds}`;
+  function render() {
+    timerDisplay.textContent = formatDuration(elapsedMs(currentSession));
+  }
+
+  function syncControls() {
+    startButton.disabled = currentSession.running;
+    pauseButton.disabled = !currentSession.running;
+  }
+
+  function stopTicker() {
+    if (tickerId === null) return;
+
+    clearInterval(tickerId);
+    tickerId = null;
+  }
+
+  function startTicker() {
+    stopTicker();
+    tickerId = setInterval(render, 250);
   }
 
   startButton.addEventListener("click", () => {
-    if (intervalId !== null) return;
-
-    intervalId = setInterval(() => {
-      seconds++;
-      update();
-    }, 1000);
-    startButton.disabled = true;
-    pauseButton.disabled = false;
+    applySession(startSession(currentSession));
+    render();
+    syncControls();
+    startTicker();
   });
 
   pauseButton.addEventListener("click", () => {
-    if (intervalId === null) return;
-
-    clearInterval(intervalId);
-    intervalId = null;
-    startButton.disabled = false;
-    pauseButton.disabled = true;
+    applySession(pauseSession(currentSession));
+    stopTicker();
+    render();
+    syncControls();
   });
 
   resetButton.addEventListener("click", () => {
-    if (intervalId !== null) {
-      clearInterval(intervalId);
-      intervalId = null;
-    }
-
-    seconds = 0;
-    update();
-    startButton.disabled = false;
-    pauseButton.disabled = true;
+    applySession(resetSession());
+    stopTicker();
+    render();
+    syncControls();
   });
+
+  document.addEventListener("visibilitychange", render);
+
+  render();
+  syncControls();
+  if (currentSession.running) {
+    startTicker();
+  }
 }
 
 async function initializeApp() {
   await loadLanguageConfig();
   initializeTheme();
   initializeLanguage();
+  await initializeSession();
   await initializeWindowConfig();
   initializeHomePage();
   initializeUserCreationPage();

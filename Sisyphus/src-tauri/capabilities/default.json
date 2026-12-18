@@ -11,11 +11,6 @@
     "core:window:allow-set-minimizable",
     "core:window:allow-set-maximizable",
     "core:window:allow-set-closable",
-    "sql:default",
-    "sql:allow-execute",
-    "os:default",
-    "fs:default",
-    "store:default",
     "notification:default"
   ]
 }
