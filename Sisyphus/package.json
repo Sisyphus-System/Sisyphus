@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "tauri": "tauri",
-    "test": "node --test tests/session.test.js tests/i18n.test.js"
+    "test": "node --test tests/session.test.js tests/i18n.test.js tests/updater.test.js"
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"
@@ -13,6 +13,8 @@
   "dependencies": {
     "@tailwindcss/cli": "^4.3.5",
     "@tauri-apps/plugin-notification": "^2.8.1",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
     "tailwindcss": "^4.3.5"
   },
   "allowScripts": {
