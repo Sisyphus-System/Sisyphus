@@ -24,7 +24,7 @@ env:
 
 jobs:
   # ─────────────────────────────────────────────
-  # Check : y a-t-il eu des commits depuis 3 jours ?
+  # Check : y a-t-il eu des commits dans Sisyphus/ depuis 3 jours ?
   # ─────────────────────────────────────────────
   check:
     name: Check for changes
@@ -37,8 +37,11 @@ jobs:
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          # Historique complet nécessaire pour filtrer git log par dossier
+          fetch-depth: 0
 
-      - name: Check for new commits
+      - name: Check for new commits in Sisyphus/
         id: check
         run: |
           SHA=$(git rev-parse HEAD)
@@ -48,10 +51,10 @@ jobs:
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" = "true" ]; then
             echo "should_build=true" >> "$GITHUB_OUTPUT"
-          elif [ -n "$(git log --since='3 days ago' --format=%H -n 1)" ]; then
+          elif [ -n "$(git log --since='3 days ago' --format=%H -n 1 -- Sisyphus)" ]; then
             echo "should_build=true" >> "$GITHUB_OUTPUT"
           else
-            echo "Aucun commit depuis 3 jours, nightly ignorée."
+            echo "Aucun changement dans Sisyphus/ depuis 3 jours, nightly ignorée."
             echo "should_build=false" >> "$GITHUB_OUTPUT"
           fi
 
