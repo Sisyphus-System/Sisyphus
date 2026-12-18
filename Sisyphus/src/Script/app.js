@@ -62,14 +62,37 @@ async function loadLanguageConfig() {
   languageConfig = config;
 }
 
+const TITLE_CACHE_KEY = "sisyphus-titles";
+
+function rememberTitle(key, language, title) {
+  try {
+    const titles = JSON.parse(localStorage.getItem(TITLE_CACHE_KEY) ?? "{}");
+    titles[key] = { language, title };
+    localStorage.setItem(TITLE_CACHE_KEY, JSON.stringify(titles));
+  } catch (error) {
+    console.warn("Failed to cache the window title", error);
+  }
+}
+
+function applyPageTitle(language) {
+  const key = document.documentElement.dataset.titleKey;
+  if (!key) return;
+
+  const title =
+    languageConfig.languages[language].translations[key] ??
+    languageConfig.languages[languageConfig.defaultLanguage].translations[key];
+  if (!title) return;
+
+  document.title = title;
+  rememberTitle(key, language, title);
+}
+
 function translatePage(language = getLanguage()) {
   const dictionary = languageConfig.languages[language].translations;
   const fallback = languageConfig.languages[languageConfig.defaultLanguage].translations;
   const translate = (key) => dictionary[key] ?? fallback[key];
   document.documentElement.lang = language;
-  document.title = document.body.dataset.titleKey
-    ? translate(document.body.dataset.titleKey)
-    : document.title;
+  applyPageTitle(language);
 
   document.querySelectorAll("[data-i18n]").forEach((element) => {
     const translatedText = translate(element.dataset.i18n);
@@ -141,9 +164,8 @@ async function initializeWindowConfig() {
   const currentWindow = getCurrentWindow();
   const isEnabled = (value) => value !== "false";
 
-  const language = getLanguage();
-  const titleKey = dataset.titleKey;
-  const title = titleKey ? getTranslation(titleKey) : dataset.title;
+  const titleKey = document.documentElement.dataset.titleKey;
+  const title = titleKey ? getTranslation(titleKey) : document.title;
   await currentWindow.setTitle(title || "Sisyphus");
   await currentWindow.setMinimizable(isEnabled(dataset.minimizable));
   await currentWindow.setMaximizable(isEnabled(dataset.maximizable));
