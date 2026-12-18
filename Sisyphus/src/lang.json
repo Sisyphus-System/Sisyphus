@@ -54,7 +54,17 @@
         "settings.notifications": "Notifications de session",
         "settings.notificationsDescription": "Les alertes seront disponibles prochainement.",
         "settings.sound": "Volume sonore",
-        "settings.soundDescription": "Le réglage du son sera disponible prochainement."
+        "settings.soundDescription": "Le réglage du son sera disponible prochainement.",
+        "settings.updates": "Mises à jour",
+        "settings.updatesAvailable": "La version {version} est disponible.",
+        "settings.updatesCheck": "Vérifier",
+        "settings.updatesChecking": "Recherche d’une nouvelle version…",
+        "settings.updatesDescription": "Sisyphus recherche les nouvelles versions publiées sur GitHub.",
+        "settings.updatesDownloading": "Téléchargement de la version {version}… {progress} %",
+        "settings.updatesError": "Impossible de vérifier les mises à jour : {error}",
+        "settings.updatesInstall": "Installer et redémarrer",
+        "settings.updatesInstalling": "Installation de la version {version}…",
+        "settings.updatesUpToDate": "Vous utilisez la dernière version ({version})."
       }
     },
     "en": {
@@ -110,7 +120,17 @@
         "settings.notifications": "Session notifications",
         "settings.notificationsDescription": "Alerts will be available soon.",
         "settings.sound": "Sound volume",
-        "settings.soundDescription": "Sound settings will be available soon."
+        "settings.soundDescription": "Sound settings will be available soon.",
+        "settings.updates": "Updates",
+        "settings.updatesAvailable": "Version {version} is available.",
+        "settings.updatesCheck": "Check",
+        "settings.updatesChecking": "Looking for a new version…",
+        "settings.updatesDescription": "Sisyphus looks for new versions published on GitHub.",
+        "settings.updatesDownloading": "Downloading version {version}… {progress}%",
+        "settings.updatesError": "Unable to check for updates: {error}",
+        "settings.updatesInstall": "Install and restart",
+        "settings.updatesInstalling": "Installing version {version}…",
+        "settings.updatesUpToDate": "You are running the latest version ({version})."
       }
     }
   }

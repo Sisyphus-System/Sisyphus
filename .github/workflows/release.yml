@@ -87,12 +87,12 @@ jobs:
             os: ubuntu-22.04
             bundle: appimage
             artifact: Sisyphus-Linux-AppImage
-            glob: appimage/*.AppImage
+            glob: appimage/*.AppImage*
           - name: Windows EXE
             os: windows-latest
             bundle: nsis
             artifact: Sisyphus-Windows-EXE
-            glob: nsis/*.exe
+            glob: nsis/*.exe*
 
     steps:
       - name: Checkout
@@ -136,9 +136,14 @@ jobs:
         working-directory: Sisyphus
         run: npm ci
 
+      # tauri.release.conf.json switches the updater artifacts on, and signing
+      # them needs the minisign key stored in the repository secrets.
       - name: Build
         working-directory: Sisyphus
-        run: npm run tauri build -- --bundles ${{ matrix.bundle }}
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri build -- --config src-tauri/tauri.release.conf.json --bundles ${{ matrix.bundle }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -184,6 +189,11 @@ jobs:
             echo "Le tag $GITHUB_REF_NAME ne correspond pas à la version ${{ steps.version.outputs.version }} de package.json"
             exit 1
           fi
+
+      # tauri-plugin-updater reads latest.json, which the bundler only writes
+      # through tauri-action, so the release job builds it from the .sig files.
+      - name: Generate updater manifest
+        run: node Sisyphus/scripts/generate-updater-manifest.mjs release "v${{ steps.version.outputs.version }}"
 
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2

@@ -1,0 +1,220 @@
+name: Nightly Sisyphus
+
+on:
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "Forcer le build même sans nouveau commit"
+        type: boolean
+        default: true
+  schedule:
+    # Tous les 3 jours à 02:00 UTC (03:00 à Paris en hiver, 04:00 en été)
+    # Jours 1, 4, 7, ... du mois : le compteur repart à 1 en début de mois.
+    - cron: "0 2 */3 * *"
+
+concurrency:
+  group: nightly
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  KEEP_NIGHTLIES: 5
+
+jobs:
+  # ─────────────────────────────────────────────
+  # Check : y a-t-il eu des commits depuis 3 jours ?
+  # ─────────────────────────────────────────────
+  check:
+    name: Check for changes
+    runs-on: ubuntu-latest
+    outputs:
+      should_build: ${{ steps.check.outputs.should_build }}
+      tag: ${{ steps.check.outputs.tag }}
+      sha: ${{ steps.check.outputs.sha }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Check for new commits
+        id: check
+        run: |
+          SHA=$(git rev-parse HEAD)
+          TAG="nightly-$(date -u +%Y%m%d)"
+          echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" = "true" ]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          elif [ -n "$(git log --since='3 days ago' --format=%H -n 1)" ]; then
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "Aucun commit depuis 3 jours, nightly ignorée."
+            echo "should_build=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  # ─────────────────────────────────────────────
+  # Build : Linux (AppImage) + Windows (NSIS)
+  # ─────────────────────────────────────────────
+  build:
+    name: Build ${{ matrix.name }}
+    needs: check
+    if: needs.check.outputs.should_build == 'true'
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux AppImage
+            os: ubuntu-22.04
+            bundle: appimage
+            artifact: Sisyphus-Nightly-Linux-AppImage
+            glob: appimage/*.AppImage*
+          - name: Windows EXE
+            os: windows-latest
+            bundle: nsis
+            artifact: Sisyphus-Nightly-Windows-EXE
+            glob: nsis/*.exe*
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Sisyphus/package-lock.json
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: Sisyphus/src-tauri
+
+      - name: Install system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            curl \
+            wget \
+            file \
+            patchelf \
+            libssl-dev \
+            libxdo-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libwebkit2gtk-4.1-dev \
+            libfuse2
+
+      - name: Install frontend dependencies
+        working-directory: Sisyphus
+        run: npm ci
+
+      - name: Build
+        working-directory: Sisyphus
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri build -- --config src-tauri/tauri.release.conf.json --bundles ${{ matrix.bundle }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: Sisyphus/src-tauri/target/release/bundle/${{ matrix.glob }}
+          if-no-files-found: error
+          retention-days: 7
+
+  # ─────────────────────────────────────────────
+  # GitHub Release (pré-release nightly)
+  # ─────────────────────────────────────────────
+  release:
+    name: Publish nightly release
+    needs: [check, build]
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.check.outputs.sha }}
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Get version
+        id: version
+        run: |
+          VERSION=$(node -p "require('./Sisyphus/package.json').version")
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Si une nightly du même jour existe déjà (relance manuelle), on la remplace.
+      - name: Delete existing release for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete "${{ needs.check.outputs.tag }}" \
+            --repo "${{ github.repository }}" --cleanup-tag --yes || true
+
+      - name: Generate updater manifest
+        run: node Sisyphus/scripts/generate-updater-manifest.mjs release "${{ needs.check.outputs.tag }}"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.check.outputs.tag }}
+          name: "Sisyphus Nightly ${{ needs.check.outputs.tag }} (v${{ steps.version.outputs.version }})"
+          target_commitish: ${{ needs.check.outputs.sha }}
+          draft: false
+          prerelease: true
+          make_latest: false
+          generate_release_notes: true
+          body: |
+            # Sisyphus Nightly
+
+            Build automatique du commit `${{ steps.version.outputs.short_sha }}` (version `${{ steps.version.outputs.version }}`).
+
+            > ⚠️ Version de développement, potentiellement instable.
+
+            ## Téléchargements
+
+            | Plateforme | Fichier |
+            |------------|---------|
+            | Linux | `.AppImage` |
+            | Windows | `.exe` (installeur NSIS) |
+
+            ---
+            Construit automatiquement avec GitHub Actions.
+          files: release/*
+          fail_on_unmatched_files: true
+
+      # Ne garde que les N dernières nightlies (releases + tags)
+      - name: Cleanup old nightlies
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --repo "${{ github.repository }}" --limit 100 \
+            --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("nightly-"))] | sort_by(.createdAt) | reverse | .['"$KEEP_NIGHTLIES"':] | .[].tagName' \
+          | while read -r tag; do
+              echo "Suppression de $tag"
+              gh release delete "$tag" --repo "${{ github.repository }}" --cleanup-tag --yes
+            done

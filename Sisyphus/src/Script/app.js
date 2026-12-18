@@ -15,6 +15,7 @@ const { invoke } = window.__TAURI__.core;
 const { getCurrentWindow } = window.__TAURI__.window;
 
 let languageConfig = null;
+let refreshUpdaterStatus = null;
 
 function getLanguage() {
   const savedLanguage = localStorage.getItem("sisyphus-language");
@@ -24,12 +25,18 @@ function getLanguage() {
   return languageConfig.defaultLanguage;
 }
 
-function getTranslation(key) {
+function getTranslation(key, values = null) {
   const language = getLanguage();
-  return (
+  const template =
     languageConfig.languages[language].translations[key] ??
     languageConfig.languages[languageConfig.defaultLanguage].translations[key] ??
-    key
+    key;
+
+  if (!values) return template;
+
+  return Object.entries(values).reduce(
+    (text, [name, value]) => text.replaceAll(`{${name}}`, String(value)),
+    template,
   );
 }
 
@@ -89,6 +96,7 @@ function initializeLanguage() {
       translatePage(selectedLanguage);
       window.SisyphusI18n.ready();
       initializeWindowConfig();
+      refreshUpdaterStatus?.();
     });
   }
 
@@ -114,6 +122,108 @@ function initializeTheme() {
 
 async function initializeMoneyVariable() {
   await invoke("initialize_money_variable");
+}
+
+async function initializeUpdater() {
+  const checkButton = document.getElementById("check-updates-button");
+  const status = document.getElementById("update-status");
+  const versionLabel = document.getElementById("update-version");
+  const { app, process, updater } = window.__TAURI__ ?? {};
+  if (!checkButton || !status || !updater) return;
+
+  let installedVersion = "";
+  try {
+    installedVersion = await app.getVersion();
+    if (versionLabel) versionLabel.textContent = `Sisyphus v${installedVersion}`;
+  } catch (error) {
+    console.error("Failed to read the installed version", error);
+  }
+
+  let pendingUpdate = null;
+  let busy = false;
+  let statusKey = "settings.updatesDescription";
+  let statusValues = {};
+
+  function setStatus(key, values = {}) {
+    statusKey = key;
+    statusValues = values;
+    status.textContent = getTranslation(key, values);
+  }
+
+  function render() {
+    checkButton.disabled = busy;
+    checkButton.textContent = getTranslation(
+      pendingUpdate ? "settings.updatesInstall" : "settings.updatesCheck",
+    );
+  }
+
+  async function checkForUpdate() {
+    busy = true;
+    setStatus("settings.updatesChecking");
+    render();
+
+    try {
+      pendingUpdate = await updater.check();
+      if (pendingUpdate) {
+        setStatus("settings.updatesAvailable", { version: pendingUpdate.version });
+      } else {
+        setStatus("settings.updatesUpToDate", { version: installedVersion });
+      }
+    } catch (error) {
+      console.error("Failed to check for updates", error);
+      setStatus("settings.updatesError", { error: String(error) });
+    } finally {
+      busy = false;
+      render();
+    }
+  }
+
+  async function installUpdate() {
+    busy = true;
+    setStatus("settings.updatesInstalling", { version: pendingUpdate.version });
+    render();
+
+    let downloaded = 0;
+    let total = 0;
+
+    try {
+      await pendingUpdate.downloadAndInstall((event) => {
+        if (event.event === "Started") {
+          total = event.data.contentLength ?? 0;
+          setStatus("settings.updatesDownloading", {
+            version: pendingUpdate.version,
+            progress: 0,
+          });
+        } else if (event.event === "Progress") {
+          downloaded += event.data.chunkLength;
+          setStatus("settings.updatesDownloading", {
+            version: pendingUpdate.version,
+            progress: total > 0 ? Math.floor((downloaded / total) * 100) : 0,
+          });
+        } else if (event.event === "Finished") {
+          setStatus("settings.updatesInstalling", { version: pendingUpdate.version });
+        }
+      });
+
+      await process.relaunch();
+    } catch (error) {
+      console.error("Failed to install the update", error);
+      setStatus("settings.updatesError", { error: String(error) });
+      busy = false;
+      render();
+    }
+  }
+
+  checkButton.addEventListener("click", () => {
+    if (busy) return;
+    if (pendingUpdate) return installUpdate();
+    return checkForUpdate();
+  });
+
+  refreshUpdaterStatus = () => {
+    status.textContent = getTranslation(statusKey, statusValues);
+    render();
+  };
 }
 
 async function initializeWindowConfig() {
@@ -317,6 +427,7 @@ async function initializeApp() {
   initializeHomePage();
   initializeUserCreationPage();
   initializeTimer();
+  await initializeUpdater();
 }
 
 initializeApp().catch((error) => {
