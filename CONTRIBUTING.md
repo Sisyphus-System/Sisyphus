@@ -43,4 +43,4 @@ npm run tauri dev
 ## Code of conduct and license
 
 This project follows the Contributor Covenant code of conduct.
-By contributing, you agree your contributions are licensed under the MIT License.
+By contributing, you agree your contributions are licensed under the GPL 3.0 License.
