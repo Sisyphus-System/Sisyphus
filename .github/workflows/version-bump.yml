@@ -37,12 +37,45 @@ jobs:
         working-directory: Sisyphus
         run: npm version patch --no-git-tag-version
 
+      - name: Bump Cargo.toml version
+        run: |
+          VERSION=$(node -p "require('./Sisyphus/package.json').version")
+          node -e '
+            const fs = require("node:fs");
+            const version = process.argv[1];
+            const manifestPath = "Sisyphus/src-tauri/Cargo.toml";
+            const manifest = fs.readFileSync(manifestPath, "utf8");
+            const manifestPattern = /(\[package\][\s\S]*?^version\s*=\s*")[^"]*(")/m;
+
+            if (!manifestPattern.test(manifest)) {
+              console.error("Could not find the [package] version in Cargo.toml");
+              process.exit(1);
+            }
+
+            fs.writeFileSync(
+              manifestPath,
+              manifest.replace(manifestPattern, (_, before, after) => before + version + after),
+            );
+
+            const lockPath = "Sisyphus/src-tauri/Cargo.lock";
+            if (fs.existsSync(lockPath)) {
+              const lock = fs.readFileSync(lockPath, "utf8");
+              const lockPattern = /(\[\[package\]\]\r?\nname = "(?:[Ss]isyphus)"\r?\nversion = ")[^"]*(")/;
+              if (lockPattern.test(lock)) {
+                fs.writeFileSync(
+                  lockPath,
+                  lock.replace(lockPattern, (_, before, after) => before + version + after),
+                );
+              }
+            }
+          ' "$VERSION"
+
       - name: Commit changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          git add Sisyphus/package.json Sisyphus/package-lock.json
+          git add Sisyphus/package.json Sisyphus/package-lock.json Sisyphus/src-tauri/Cargo.toml Sisyphus/src-tauri/Cargo.lock
 
           if git diff --cached --quiet; then
             echo "No changes to commit"

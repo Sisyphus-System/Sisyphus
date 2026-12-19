@@ -1,8 +1,8 @@
 [package]
-name = "sisyphus"
-version = "0.1.0"
-description = "A Tauri App"
-authors = ["you"]
+name = "Sisyphus"
+version = "0.3.6"
+description = "A Work Companion App"
+authors = ["tenox"]
 edition = "2024"
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
