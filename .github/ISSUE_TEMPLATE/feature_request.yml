@@ -1,0 +1,75 @@
+name: Feature request
+description: Suggest an improvement or a new feature for Sisyphus.
+title: "[Feature]: "
+labels: ["enhancement"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for suggesting an improvement. For larger features, please describe the use case before the implementation.
+
+        > **Before submitting:** search existing issues to avoid duplicates, and fill in every field that applies.
+        > New features must go through this idea/feature request and be approved by a maintainer before a pull request is opened. Feature requests without a clear problem or use case may be closed. This is not the place for security vulnerabilities; report those privately via the Security tab.
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / motivation
+      description: What problem would this feature solve? Why is the current behavior not enough?
+      placeholder: I often find it hard to ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: solution
+    attributes:
+      label: Proposed solution
+      description: Describe how you would like this to work.
+    validations:
+      required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Any workarounds or other approaches you thought about.
+    validations:
+      required: false
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      description: Which part of Sisyphus does this concern?
+      options:
+        - Timer / session tracking
+        - UI / UX
+        - Companion
+        - Notifications
+        - Updater / releases
+        - Performance
+        - Build / tooling
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: Additional context
+      description: Mockups, screenshots, related issues, or anything else useful.
+    validations:
+      required: false
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and did not find an existing request for this feature.
+          required: true
+        - label: This is not a security vulnerability.
+          required: true
+        - label: I am willing to help implement this feature.
+          required: false

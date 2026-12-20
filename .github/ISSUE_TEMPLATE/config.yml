@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 Documentation & installation
+    url: https://github.com/TenoxleGOAT/Sisyphus#readme
+    about: Read installation and build instructions before opening an issue.
+  - name: 🔐 Report a security vulnerability
+    url: https://github.com/TenoxleGOAT/Sisyphus/security/advisories/new
+    about: Report security issues privately, never in public issues.

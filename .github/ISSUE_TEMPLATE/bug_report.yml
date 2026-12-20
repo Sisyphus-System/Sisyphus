@@ -1,0 +1,116 @@
+name: Bug report
+description: Report a bug, crash, or unexpected behavior in Sisyphus.
+title: "[Bug]: "
+labels: ["bug"]
+assignees: []
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. Please fill in as much detail as possible.
+
+        > **Before submitting:** test on the latest build of your channel (Stable `v*`, Beta `beta-*`, or Nightly `nightly-*`).
+        > If you are not on the latest build, it is normal that the bug is already fixed or behaves differently. Outdated reports may be closed, and incomplete reports may be closed without further action.
+        > Please check that this is not a security vulnerability; report those privately via the Security tab.
+
+  - type: textarea
+    id: description
+    attributes:
+      label: Describe the bug
+      description: A clear and concise description of what went wrong.
+      placeholder: When I ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps that reliably trigger the issue.
+      placeholder: |
+        1. Open Sisyphus
+        2. Click on ...
+        3. See error
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+      description: What did you expect to happen instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs / error output
+      description: Paste any relevant console, developer tools, or build output.
+      render: shell
+    validations:
+      required: false
+
+  - type: textarea
+    id: screenshots
+    attributes:
+      label: Screenshots or recordings
+      description: Drag and drop images or videos here if they help explain the problem.
+      placeholder: Drag files here or paste screenshots.
+    validations:
+      required: false
+
+  - type: input
+    id: version
+    attributes:
+      label: Sisyphus version
+      description: Found in the release tag or package.json (for example, v0.3.7 or nightly-20261219).
+      placeholder: v0.3.7
+    validations:
+      required: true
+
+  - type: dropdown
+    id: channel
+    attributes:
+      label: Build channel
+      description: Which build are you using?
+      options:
+        - Stable release
+        - Beta
+        - Nightly
+        - Built from source
+        - Not sure
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      description: Include the distribution or Windows version.
+      placeholder: Windows 11 23H2 / Ubuntu 24.04
+    validations:
+      required: true
+
+  - type: dropdown
+    id: install
+    attributes:
+      label: Installation method
+      options:
+        - GitHub release (.AppImage / .exe)
+        - Built from source
+        - Other
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checklist
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched existing issues and did not find a duplicate.
+          required: true
+        - label: I am using the latest build of the channel selected above (or I noted why this is not possible).
+          required: true
+        - label: This is not a security vulnerability (reported privately via the Security tab).
+          required: true
