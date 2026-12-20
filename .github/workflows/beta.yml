@@ -1,0 +1,183 @@
+name: Beta Sisyphus
+
+# Pré-release bêta publiée manuellement avant une release stable.
+# Aucun déclenchement automatique : uniquement via "Run workflow".
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: beta
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  KEEP_BETAS: 5
+
+jobs:
+  # ─────────────────────────────────────────────
+  # Build : Linux (AppImage) + Windows (NSIS)
+  # ─────────────────────────────────────────────
+  build:
+    name: Build ${{ matrix.name }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Linux AppImage
+            os: ubuntu-22.04
+            bundle: appimage
+            artifact: Sisyphus-Beta-Linux-AppImage
+            glob: appimage/*.AppImage*
+          - name: Windows EXE
+            os: windows-latest
+            bundle: nsis
+            artifact: Sisyphus-Beta-Windows-EXE
+            glob: nsis/*.exe*
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: Sisyphus/package-lock.json
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Rust
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: Sisyphus/src-tauri
+
+      - name: Install system dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            curl \
+            wget \
+            file \
+            patchelf \
+            libssl-dev \
+            libxdo-dev \
+            libayatana-appindicator3-dev \
+            librsvg2-dev \
+            libwebkit2gtk-4.1-dev \
+            libfuse2
+
+      - name: Install frontend dependencies
+        working-directory: Sisyphus
+        run: npm ci
+
+      - name: Verify version sync
+        run: node Sisyphus/scripts/sync-cargo-versions.mjs --check
+
+      - name: Build
+        working-directory: Sisyphus
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+        run: npm run tauri build -- --config src-tauri/tauri.release.conf.json --bundles ${{ matrix.bundle }}
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact }}
+          path: Sisyphus/src-tauri/target/release/bundle/${{ matrix.glob }}
+          if-no-files-found: error
+          retention-days: 7
+
+  # ─────────────────────────────────────────────
+  # GitHub Release (pré-release bêta)
+  # ─────────────────────────────────────────────
+  release:
+    name: Publish beta release
+    needs: build
+    if: ${{ !cancelled() && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+          merge-multiple: true
+
+      - name: Get version and tag
+        id: version
+        run: |
+          VERSION=$(node -p "require('./Sisyphus/package.json').version")
+          TAG="beta-$(date -u +%Y%m%d)"
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=$TAG" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+      # Si une beta du même jour existe déjà (relance manuelle), on la remplace.
+      - name: Delete existing release for this tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release delete "${{ steps.version.outputs.tag }}" \
+            --repo "${{ github.repository }}" --cleanup-tag --yes || true
+
+      - name: Generate updater manifest
+        run: node Sisyphus/scripts/generate-updater-manifest.mjs release "${{ steps.version.outputs.tag }}"
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          name: "Sisyphus Beta v${{ steps.version.outputs.version }} (${{ steps.version.outputs.tag }})"
+          target_commitish: ${{ github.sha }}
+          draft: false
+          prerelease: true
+          make_latest: false
+          generate_release_notes: true
+          body: |
+            # 🧪 Sisyphus Beta — v${{ steps.version.outputs.version }}
+
+            Build manuel au commit [`${{ steps.version.outputs.short_sha }}`](${{ github.server_url }}/${{ github.repository }}/commit/${{ github.sha }}) (`${{ steps.version.outputs.tag }}`).
+
+            > 🧪 **Pré-release bêta** : cette version est publiée pour valider les changements avant la prochaine release stable. Elle peut contenir des bugs et n'est pas proposée par le canal de mise à jour automatique.
+
+            ## 📦 Téléchargements
+
+            | Plateforme | Fichier | Installation |
+            |------------|---------|--------------|
+            | Linux | `.AppImage` | Rendre exécutable (`chmod +x`) puis lancer |
+            | Windows | `.exe` (installeur NSIS) | Lancer l'installeur |
+
+
+            - Seules les ${{ env.KEEP_BETAS }} dernières betas sont conservées.
+
+            ---
+          files: release/*
+          fail_on_unmatched_files: true
+
+      # Ne garde que les N dernières betas (releases + tags)
+      - name: Cleanup old betas
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --repo "${{ github.repository }}" --limit 100 \
+            --json tagName,createdAt \
+            --jq '[.[] | select(.tagName | startswith("beta-"))] | sort_by(.createdAt) | reverse | .['"$KEEP_BETAS"':] | .[].tagName' \
+          | while read -r tag; do
+              echo "Suppression de $tag"
+              gh release delete "$tag" --repo "${{ github.repository }}" --cleanup-tag --yes
+            done
