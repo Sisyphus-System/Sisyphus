@@ -16,7 +16,7 @@ on:
       - "v*"
 
 concurrency:
-  group: release-${{ github.ref }}
+  group: release
   cancel-in-progress: false
 
 permissions:
@@ -32,6 +32,7 @@ jobs:
     name: Bump version (+1.0.0)
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: write
     outputs:
@@ -59,12 +60,16 @@ jobs:
           npm version "$NEW_VERSION" --no-git-tag-version --allow-same-version
           echo "version=$NEW_VERSION" >> "$GITHUB_OUTPUT"
 
+      - name: Sync Cargo versions
+        run: node Sisyphus/scripts/sync-cargo-versions.mjs
+
       - name: Commit & push
         id: commit
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add Sisyphus/package.json Sisyphus/package-lock.json
+          git add Sisyphus/package.json Sisyphus/package-lock.json \
+            Sisyphus/src-tauri/Cargo.toml Sisyphus/src-tauri/Cargo.lock
           git commit -m "chore: bump version to ${{ steps.bump.outputs.version }}"
           git push
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
@@ -136,6 +141,9 @@ jobs:
         working-directory: Sisyphus
         run: npm ci
 
+      - name: Verify version sync
+        run: node Sisyphus/scripts/sync-cargo-versions.mjs --check
+
       # tauri.release.conf.json switches the updater artifacts on, and signing
       # them needs the minisign key stored in the repository secrets.
       - name: Build
@@ -161,6 +169,7 @@ jobs:
     needs: [bump, build]
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
 
@@ -221,6 +230,5 @@ jobs:
             **Windows :** télécharger et lancer l'installeur `.exe`.
 
             ---
-            Construit automatiquement avec GitHub Actions.
           files: release/*
           fail_on_unmatched_files: true

@@ -4,12 +4,12 @@ on:
   workflow_dispatch:
     inputs:
       force:
-        description: "Forcer le build même sans nouveau commit"
+        description: "Forcer le build même sans changement dans Sisyphus/ (dispatch manuel uniquement)"
         type: boolean
-        default: true
+        default: false
   schedule:
-    # Tous les 3 jours à 02:00 UTC (03:00 à Paris en hiver, 04:00 en été)
-    # Jours 1, 4, 7, ... du mois : le compteur repart à 1 en début de mois.
+    # Environ tous les 3 jours à 02:00 UTC (03:00 à Paris en hiver, 04:00 en été).
+    # Jours 1, 4, 7, ... du mois : l'écart varie de 1 à 4 jours aux changements de mois.
     - cron: "0 2 */3 * *"
 
 concurrency:
@@ -17,18 +17,19 @@ concurrency:
   cancel-in-progress: false
 
 permissions:
-  contents: write
+  contents: read
 
 env:
   KEEP_NIGHTLIES: 5
 
 jobs:
   # ─────────────────────────────────────────────
-  # Check : y a-t-il eu des commits dans Sisyphus/ depuis 3 jours ?
+  # Check : Sisyphus/ a-t-il changé depuis la dernière nightly ?
   # ─────────────────────────────────────────────
   check:
     name: Check for changes
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     outputs:
       should_build: ${{ steps.check.outputs.should_build }}
       tag: ${{ steps.check.outputs.tag }}
@@ -38,10 +39,10 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
         with:
-          # Historique complet nécessaire pour filtrer git log par dossier
+          # Historique et tags complets nécessaires pour comparer avec la dernière nightly
           fetch-depth: 0
 
-      - name: Check for new commits in Sisyphus/
+      - name: Check for changes in Sisyphus/ since last nightly
         id: check
         run: |
           SHA=$(git rev-parse HEAD)
@@ -50,12 +51,23 @@ jobs:
           echo "tag=$TAG" >> "$GITHUB_OUTPUT"
 
           if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" = "true" ]; then
+            echo "Build forcé manuellement."
             echo "should_build=true" >> "$GITHUB_OUTPUT"
-          elif [ -n "$(git log --since='3 days ago' --format=%H -n 1 -- Sisyphus)" ]; then
+            exit 0
+          fi
+
+          # Dernière nightly dont le commit est dans l'historique courant
+          LAST_TAG=$(git tag --list 'nightly-*' --sort=-version:refname --merged HEAD | head -n 1)
+
+          if [ -z "$LAST_TAG" ]; then
+            echo "Aucune nightly précédente, build."
             echo "should_build=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "Aucun changement dans Sisyphus/ depuis 3 jours, nightly ignorée."
+          elif git diff --quiet "$LAST_TAG" HEAD -- Sisyphus; then
+            echo "Aucun changement dans Sisyphus/ depuis $LAST_TAG, nightly ignorée."
             echo "should_build=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Changements dans Sisyphus/ depuis $LAST_TAG, build."
+            echo "should_build=true" >> "$GITHUB_OUTPUT"
           fi
 
   # ─────────────────────────────────────────────
@@ -124,6 +136,9 @@ jobs:
         working-directory: Sisyphus
         run: npm ci
 
+      - name: Verify version sync
+        run: node Sisyphus/scripts/sync-cargo-versions.mjs --check
+
       - name: Build
         working-directory: Sisyphus
         env:
@@ -147,6 +162,7 @@ jobs:
     needs: [check, build]
     if: ${{ !cancelled() && needs.build.result == 'success' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     permissions:
       contents: write
 
@@ -184,28 +200,29 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ needs.check.outputs.tag }}
-          name: "Sisyphus Nightly ${{ needs.check.outputs.tag }} (v${{ steps.version.outputs.version }})"
+          name: "Sisyphus Nightly v${{ steps.version.outputs.version }} (${{ needs.check.outputs.tag }})"
           target_commitish: ${{ needs.check.outputs.sha }}
           draft: false
           prerelease: true
           make_latest: false
           generate_release_notes: true
           body: |
-            # Sisyphus Nightly
+            # 🌙 Sisyphus Nightly — v${{ steps.version.outputs.version }}
 
-            Build automatique du commit `${{ steps.version.outputs.short_sha }}` (version `${{ steps.version.outputs.version }}`).
+            Build automatique de `main` au commit [`${{ steps.version.outputs.short_sha }}`](${{ github.server_url }}/${{ github.repository }}/commit/${{ needs.check.outputs.sha }}) (`${{ needs.check.outputs.tag }}`).
 
-            > ⚠️ Version de développement, potentiellement instable.
+            > ⚠️ **Version de développement** : cette nightly est une pré-release potentiellement instable. Elle ne remplace pas la dernière version stable et n'est pas proposée par le canal de mise à jour automatique.
 
-            ## Téléchargements
+            ## 📦 Téléchargements
 
-            | Plateforme | Fichier |
-            |------------|---------|
-            | Linux | `.AppImage` |
-            | Windows | `.exe` (installeur NSIS) |
+            | Plateforme | Fichier | Installation |
+            |------------|---------|--------------|
+            | Linux | `.AppImage` | Rendre exécutable (`chmod +x`) puis lancer |
+            | Windows | `.exe` (installeur NSIS) | Lancer l'installeur |
+
+            - Seules les ${{ env.KEEP_NIGHTLIES }} dernières nightlies sont conservées.
 
             ---
-            Construit automatiquement avec GitHub Actions.
           files: release/*
           fail_on_unmatched_files: true
 

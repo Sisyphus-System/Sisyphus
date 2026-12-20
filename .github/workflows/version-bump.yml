@@ -12,12 +12,13 @@ permissions:
 
 concurrency:
   group: version-bump
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   bump-version:
     name: Increment version
     runs-on: ubuntu-latest
+    timeout-minutes: 10
 
     # Prevent infinite loops if the bot commit triggers the workflow
     if: github.actor != 'github-actions[bot]'
@@ -27,6 +28,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
+          # Toujours partir du dernier main, même si un run était en attente
+          ref: main
 
       - name: Setup Node.js
         uses: actions/setup-node@v4
@@ -37,38 +40,8 @@ jobs:
         working-directory: Sisyphus
         run: npm version patch --no-git-tag-version
 
-      - name: Bump Cargo.toml version
-        run: |
-          VERSION=$(node -p "require('./Sisyphus/package.json').version")
-          node -e '
-            const fs = require("node:fs");
-            const version = process.argv[1];
-            const manifestPath = "Sisyphus/src-tauri/Cargo.toml";
-            const manifest = fs.readFileSync(manifestPath, "utf8");
-            const manifestPattern = /(\[package\][\s\S]*?^version\s*=\s*")[^"]*(")/m;
-
-            if (!manifestPattern.test(manifest)) {
-              console.error("Could not find the [package] version in Cargo.toml");
-              process.exit(1);
-            }
-
-            fs.writeFileSync(
-              manifestPath,
-              manifest.replace(manifestPattern, (_, before, after) => before + version + after),
-            );
-
-            const lockPath = "Sisyphus/src-tauri/Cargo.lock";
-            if (fs.existsSync(lockPath)) {
-              const lock = fs.readFileSync(lockPath, "utf8");
-              const lockPattern = /(\[\[package\]\]\r?\nname = "(?:[Ss]isyphus)"\r?\nversion = ")[^"]*(")/;
-              if (lockPattern.test(lock)) {
-                fs.writeFileSync(
-                  lockPath,
-                  lock.replace(lockPattern, (_, before, after) => before + version + after),
-                );
-              }
-            }
-          ' "$VERSION"
+      - name: Sync Cargo versions
+        run: node Sisyphus/scripts/sync-cargo-versions.mjs
 
       - name: Commit changes
         run: |
