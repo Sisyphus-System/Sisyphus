@@ -17,7 +17,7 @@ env:
 
 jobs:
   # ─────────────────────────────────────────────
-  # Build : Linux + Windows (amd64 + arm64)
+  # Build : Linux + Windows (amd64)
   # ─────────────────────────────────────────────
   build:
     name: Build ${{ matrix.name }}
@@ -32,20 +32,10 @@ jobs:
             bundle: appimage
             artifact: Sisyphus-Beta-Linux-amd64-AppImage
             glob: appimage/*.AppImage*
-          - name: Linux arm64 AppImage
-            os: ubuntu-22.04-arm
-            bundle: appimage
-            artifact: Sisyphus-Beta-Linux-arm64-AppImage
-            glob: appimage/*.AppImage*
           - name: Windows amd64 EXE
             os: windows-latest
             bundle: nsis
             artifact: Sisyphus-Beta-Windows-amd64-EXE
-            glob: nsis/*.exe*
-          - name: Windows arm64 EXE
-            os: windows-11-arm
-            bundle: nsis
-            artifact: Sisyphus-Beta-Windows-arm64-EXE
             glob: nsis/*.exe*
 
     steps:
@@ -180,9 +170,7 @@ jobs:
             | Plateforme | Architecture | Fichier | Installation |
             |------------|--------------|---------|--------------|
             | Linux | amd64 | `.AppImage` | Rendre exécutable (`chmod +x`) puis lancer |
-            | Linux | arm64 | `.AppImage` | Rendre exécutable (`chmod +x`) puis lancer |
             | Windows | amd64 | `.exe` (installeur NSIS) | Lancer l'installeur |
-            | Windows | arm64 | `.exe` (installeur NSIS) | Lancer l'installeur |
 
 
             - Seules les ${{ env.KEEP_BETAS }} dernières betas sont conservées.
