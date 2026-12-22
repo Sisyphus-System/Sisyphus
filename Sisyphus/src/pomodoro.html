@@ -1,0 +1,204 @@
+<!doctype html>
+<html lang="fr" data-title-key="document.title.pomodoro" data-i18n-pending>
+  <head>
+    <meta charset="UTF-8" />
+    <style>
+      html[data-i18n-pending] body {
+        visibility: hidden;
+      }
+    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#151515" />
+    <title>Sisyphus</title>
+    <link rel="stylesheet" href="/CSS/index.css" />
+    <script type="module" src="/Script/pomodoro.js"></script>
+    <script type="module" src="/Script/app.js"></script>
+  </head>
+  <body class="pomodoro-page">
+    <nav
+      class="app-nav"
+      data-i18n-aria-label="nav.main"
+      aria-label="Navigation principale"
+    >
+      <div class="app-nav-brand">
+        <img src="/logo.png" alt="" width="34" height="34" />
+        <span>Sisyphus</span>
+      </div>
+      <a
+        class="app-nav-item"
+        href="/store.html"
+        aria-current="page"
+        data-i18n-title="nav.store"
+        data-i18n-aria-label="nav.store"
+        title="Boutique"
+        aria-label="Boutique"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M3 9h18l-1.5-6h-15L3 9Z" />
+          <path d="M5 9v12h14V9M9 21v-7h6v7" />
+          <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+        </svg>
+        <span data-i18n="nav.store">Boutique</span>
+      </a>
+      <button
+        class="app-nav-item is-active"
+        type="button"
+        data-i18n-title="nav.pomodoro"
+        data-i18n-aria-label="nav.pomodoro"
+        title="Pomodoro"
+        aria-label="Pomodoro"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M10 2h4M12 14l3-3" />
+          <circle cx="12" cy="14" r="8" />
+        </svg>
+        <span data-i18n="nav.pomodoro">Pomodoro</span>
+      </button>
+      <a
+        class="app-nav-item"
+        href="/compteur.html"
+        data-i18n-title="nav.timer"
+        data-i18n-aria-label="nav.timer"
+        title="Concentration"
+        aria-label="Concentration"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path d="M5 22h14M5 2h14" />
+          <path
+            d="M17 22v-4.2a2 2 0 0 0-.6-1.4L12 12l4.4-4.4a2 2 0 0 0 .6-1.4V2M7 2v4.2a2 2 0 0 0 .6 1.4L12 12l-4.4 4.4a2 2 0 0 0-.6 1.4V22"
+          />
+        </svg>
+        <span data-i18n="nav.timer">Concentration</span>
+      </a>
+      <a
+        class="app-nav-item"
+        href="/settings.html"
+        data-i18n-title="nav.settings"
+        data-i18n-aria-label="nav.settings"
+        title="Paramètres"
+        aria-label="Paramètres"
+      >
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          stroke-width="1.8"
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915"
+          />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        <span data-i18n="nav.settings">Paramètres</span>
+      </a>
+    </nav>
+
+    <main class="timer-main">
+      <section class="timer-card" aria-labelledby="timer-title">
+        <p id="kicker" class="timer-kicker" data-i18n="pomodoro.kicker">
+          Prenez un instant pour vous
+        </p>
+        <h1 id="timer-title" class="timer-title" data-i18n="pomodoro.title">
+          Session de concentration
+        </h1>
+        <div class="timer-display-container">
+          <span
+            id="pomoTimer"
+            class="timer-display"
+            role="timer"
+            data-i18n-aria-label="pomodoro.elapsed"
+            aria-label="Temps écoulé"
+            >15:00</span
+          >
+        </div>
+        <div
+          class="timer-controls"
+          data-i18n-aria-label="pomodoro.controls"
+          aria-label="Commandes du chronomètre"
+        >
+          <button
+            id="pomoStart"
+            class="timer-button timer-button-start"
+            type="button"
+            data-i18n-aria-label="pomodoro.startLabel"
+            aria-label="Démarrer le chronomètre"
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path
+                d="M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z"
+              />
+            </svg>
+            <span data-i18n="pomodoro.start">Démarrer</span>
+          </button>
+          <button
+            id="pomoPause"
+            class="timer-button timer-button-pause"
+            type="button"
+            data-i18n-aria-label="pomodoro.pauseLabel"
+            aria-label="Mettre le chronomètre en pause"
+            disabled
+          >
+            <svg
+              aria-hidden="true"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            >
+              <path d="M6 4h4v16H6zm8 0h4v16h-4z" />
+            </svg>
+            <span data-i18n="pomodoro.pause">Pause</span>
+          </button>
+          <button
+            id="pomoReset"
+            class="timer-button timer-button-reset"
+            type="button"
+            data-i18n-aria-label="pomodoro.resetLabel"
+            aria-label="Réinitialiser le chronomètre"
+          >
+            <span data-i18n="pomodoro.reset">Réinitialiser</span>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <script src="/Script/i18n.js"></script>
+  </body>
+</html>

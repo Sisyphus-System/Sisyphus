@@ -2,7 +2,11 @@
 <html lang="fr" data-title-key="document.title.store" data-i18n-pending>
   <head>
     <meta charset="UTF-8" />
-    <style>html[data-i18n-pending] body { visibility: hidden; }</style>
+    <style>
+      html[data-i18n-pending] body {
+        visibility: hidden;
+      }
+    </style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#151515" />
     <title>Sisyphus</title>
@@ -10,7 +14,11 @@
     <script type="module" src="/Script/app.js"></script>
   </head>
   <body class="store-page">
-    <nav class="app-nav" data-i18n-aria-label="nav.main" aria-label="Navigation principale">
+    <nav
+      class="app-nav"
+      data-i18n-aria-label="nav.main"
+      aria-label="Navigation principale"
+    >
       <div class="app-nav-brand">
         <img src="/logo.png" alt="" width="34" height="34" />
         <span>Sisyphus</span>
@@ -39,14 +47,13 @@
         </svg>
         <span data-i18n="nav.store">Boutique</span>
       </a>
-      <button
+      <a
         class="app-nav-item"
-        type="button"
-        disabled
-        data-i18n-title="nav.pomodoroSoon"
-        data-i18n-aria-label="nav.pomodoroSoon"
-        title="Pomodoro — bientôt disponible"
-        aria-label="Pomodoro — bientôt disponible"
+        href="/pomodoro.html"
+        data-i18n-title="nav.pomodoro"
+        data-i18n-aria-label="nav.pomodoro"
+        title="Pomodoro"
+        aria-label="Pomodoro"
       >
         <svg
           aria-hidden="true"
@@ -61,7 +68,7 @@
           <circle cx="12" cy="14" r="8" />
         </svg>
         <span data-i18n="nav.pomodoro">Pomodoro</span>
-      </button>
+      </a>
       <a
         class="app-nav-item"
         href="/compteur.html"
@@ -135,7 +142,11 @@
             <path d="M3 9a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
           </svg>
         </div>
-        <h2 id="store-coming-soon-title" class="store-panel-title" data-i18n="store.soon">
+        <h2
+          id="store-coming-soon-title"
+          class="store-panel-title"
+          data-i18n="store.soon"
+        >
           Bientôt disponible
         </h2>
         <p class="store-panel-copy" data-i18n="store.comingSoon">

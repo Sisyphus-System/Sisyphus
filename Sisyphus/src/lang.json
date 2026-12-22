@@ -9,6 +9,7 @@
         "document.title.timer": "Concentration — Sisyphus",
         "document.title.store": "Boutique — Sisyphus",
         "document.title.settings": "Paramètres — Sisyphus",
+        "document.title.pomodoro": "Pomodoro — Sisyphus",
         "nav.main": "Navigation principale",
         "nav.store": "Boutique",
         "nav.pomodoro": "Pomodoro",
@@ -64,7 +65,21 @@
         "settings.updatesError": "Impossible de vérifier les mises à jour : {error}",
         "settings.updatesInstall": "Installer et redémarrer",
         "settings.updatesInstalling": "Installation de la version {version}…",
-        "settings.updatesUpToDate": "Vous utilisez la dernière version ({version})."
+        "settings.updatesUpToDate": "Vous utilisez la dernière version ({version}).",
+        "pomodoro.kicker": "Prenez un instant pour travailler",
+        "pomodoro.title": "Session Pomodoro",
+        "pomodoro.elapsed": "Temps écoulé",
+        "pomodoro.controls": "Contrôles du Pomodoro",
+        "pomodoro.start": "Démarrer",
+        "pomodoro.pause": "Pause",
+        "pomodoro.reset": "Réinitialiser",
+        "pomodoro.startLabel": "Lancer le pomodoro",
+        "pomodoro.pauseLabel": "Mettre en pause le pomodoro",
+        "pomodoro.resetLabel": "Réinitialiser le pomodoro",
+        "pomodoro.kicker.pause": "Prend un instant pour te reposer",
+        "pomodoro.title.pause": "Session de Pause",
+        "pomodoro.kicker.fin": "Bravo, vous avez terminé votre session pomodoro !",
+        "pomodoro.title.fin": "Session Pomodoro terminé !"
       }
     },
     "en": {
@@ -75,6 +90,7 @@
         "document.title.timer": "Focus — Sisyphus",
         "document.title.store": "Store — Sisyphus",
         "document.title.settings": "Settings — Sisyphus",
+        "document.title.pomodoro": "Pomodoro — Sisyphus",
         "nav.main": "Main navigation",
         "nav.store": "Store",
         "nav.pomodoro": "Pomodoro",
@@ -130,7 +146,21 @@
         "settings.updatesError": "Unable to check for updates: {error}",
         "settings.updatesInstall": "Install and restart",
         "settings.updatesInstalling": "Installing version {version}…",
-        "settings.updatesUpToDate": "You are running the latest version ({version})."
+        "settings.updatesUpToDate": "You are running the latest version ({version}).",
+        "pomodoro.kicker": "Take a moment for work",
+        "pomodoro.title": "Pomodoro session",
+        "pomodoro.elapsed": "Elapsed time",
+        "pomodoro.controls": "Pomodoro controls",
+        "pomodoro.start": "Start",
+        "pomodoro.pause": "Pause",
+        "pomodoro.reset": "Reset",
+        "pomodoro.startLabel": "Start pomodoro",
+        "pomodoro.pauseLabel": "Pause pomodoro",
+        "pomodoro.resetLabel": "Reset pomodoro",
+        "pomodoro.kicker.pause": "Take a moment to rest",
+        "pomodoro.title.pause": "Break session",
+        "pomodoro.kicker.fin": "Congratulations, you have completed your pomodoro session!",
+        "pomodoro.title.fin": "Pomodoro session finished!"
       }
     }
   }

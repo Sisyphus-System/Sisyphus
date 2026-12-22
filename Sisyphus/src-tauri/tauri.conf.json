@@ -22,7 +22,7 @@
   "plugins": {
     "updater": {
       "endpoints": [
-        "https://github.com/TenoxleGOAT/Sisyphus/releases/latest/download/latest.json"
+        "https://github.com/Sisyphus-System/Sisyphus/releases/latest/download/latest.json"
       ],
       "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IDExOTBGMjYwRUI2MzA3RUYKUldUdkIyUHJZUEtRRVlmSXdyKzE0d3c0cUNjVTRqS05yZzVoMlNjVWVqZVNqY3JoOVhVVUtvK1QK",
       "windows": {
