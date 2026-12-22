@@ -50,6 +50,11 @@
         "compression": "lzma",
         "installerHooks": "installer/hooks.nsh"
       }
+    },
+    "linux": {
+      "appimage": {
+        "bundleMediaFramework": true
+      }
     }
   }
 }
