@@ -44,8 +44,8 @@ Your build will be placed in /Sisyphus/Sisyphus/src-tauri/target/release/your-bu
 I recommend to use the release because it's the only version that is verify and we will have problem to help you if you dont use the official version
 
 ## Screenshots
-
-![Screenshot](https://via.placeholder.com/800x400?text=Screenshot)
+Screenshot will be added when the app will got her fist release
+<!-- Ligne ignorée à l'affichage -->![Screenshot](https://via.placeholder.com/800x400?text=Screenshot)
 
 ## Contributing
 
