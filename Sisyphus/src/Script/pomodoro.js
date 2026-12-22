@@ -43,12 +43,22 @@ function diminuerTemps() {
   if (temps <= 0) tempsEcoule();
 }
 
+const DEFAULT_ALARM_SOUND = "/assets/alarm.wav";
+const LEGACY_ALARM_SOUNDS = new Set(["assets/alarm.mp3", "/assets/alarm.mp3"]);
+
+function getAlarmSound() {
+  const saved = localStorage.getItem("alarmSound");
+  // WAV se décode avec les plugins GStreamer de base, contrairement au MP3
+  // qui peut manquer sur Linux.
+  if (!saved || LEGACY_ALARM_SOUNDS.has(saved)) return DEFAULT_ALARM_SOUND;
+  return saved;
+}
+
 function jouerAlarme() {
-  const audio = new Audio(
-    localStorage.getItem("alarmSound") ?? "assets/alarm.mp3",
+  const volume = Number(localStorage.getItem("alarmVolume") ?? 50) / 100;
+  window.SisyphusAudio.play(getAlarmSound(), volume).catch((erreur) =>
+    console.error(erreur),
   );
-  audio.volume = Number(localStorage.getItem("alarmVolume") ?? 50) / 100;
-  audio.play().catch((erreur) => console.error(erreur));
 }
 
 function tempsEcoule() {
@@ -108,3 +118,4 @@ resetBtn.addEventListener("click", () => {
 // état initial de la page
 afficherTemps();
 pauseBtn.disabled = true;
+window.SisyphusAudio.preload(getAlarmSound());
