@@ -75,7 +75,7 @@ jobs:
           echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
   # ─────────────────────────────────────────────
-  # Build : Linux (AppImage) + Windows (NSIS)
+  # Build : Linux + Windows (amd64 + arm64)
   # ─────────────────────────────────────────────
   build:
     name: Build ${{ matrix.name }}
@@ -88,15 +88,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Linux AppImage
+          - name: Linux amd64 AppImage
             os: ubuntu-22.04
             bundle: appimage
-            artifact: Sisyphus-Linux-AppImage
+            artifact: Sisyphus-Linux-amd64-AppImage
             glob: appimage/*.AppImage*
-          - name: Windows EXE
+          - name: Linux arm64 AppImage
+            os: ubuntu-22.04-arm
+            bundle: appimage
+            artifact: Sisyphus-Linux-arm64-AppImage
+            glob: appimage/*.AppImage*
+          - name: Windows amd64 EXE
             os: windows-latest
             bundle: nsis
-            artifact: Sisyphus-Windows-EXE
+            artifact: Sisyphus-Windows-amd64-EXE
+            glob: nsis/*.exe*
+          - name: Windows arm64 EXE
+            os: windows-11-arm
+            bundle: nsis
+            artifact: Sisyphus-Windows-arm64-EXE
             glob: nsis/*.exe*
 
     steps:
@@ -152,6 +162,10 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run tauri build -- --config src-tauri/tauri.release.conf.json --bundles ${{ matrix.bundle }}
+
+      - name: Normalize artifact architecture names
+        working-directory: Sisyphus
+        run: node scripts/normalize-artifact-names.mjs src-tauri/target/release/bundle/${{ matrix.bundle }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -218,16 +232,18 @@ jobs:
 
             ## Téléchargements
 
-            | Plateforme | Fichier |
-            |------------|---------|
-            | Linux | `.AppImage` |
-            | Windows | `.exe` (installeur NSIS) |
+            | Plateforme | Architecture | Fichier |
+            |------------|--------------|---------|
+            | Linux | amd64 | `.AppImage` |
+            | Linux | arm64 | `.AppImage` |
+            | Windows | amd64 | `.exe` (installeur NSIS) |
+            | Windows | arm64 | `.exe` (installeur NSIS) |
 
             ## Installation
 
-            **Linux :** télécharger l'AppImage, la rendre exécutable (`chmod +x`) et la lancer.
+            **Linux :** télécharger l'AppImage correspondant à votre architecture, la rendre exécutable (`chmod +x`) et la lancer.
 
-            **Windows :** télécharger et lancer l'installeur `.exe`.
+            **Windows :** télécharger et lancer l'installeur `.exe` correspondant à votre architecture.
 
             ---
           files: release/*

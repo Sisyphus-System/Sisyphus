@@ -71,7 +71,7 @@ jobs:
           fi
 
   # ─────────────────────────────────────────────
-  # Build : Linux (AppImage) + Windows (NSIS)
+  # Build : Linux + Windows (amd64 + arm64)
   # ─────────────────────────────────────────────
   build:
     name: Build ${{ matrix.name }}
@@ -83,15 +83,25 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - name: Linux AppImage
+          - name: Linux amd64 AppImage
             os: ubuntu-22.04
             bundle: appimage
-            artifact: Sisyphus-Nightly-Linux-AppImage
+            artifact: Sisyphus-Nightly-Linux-amd64-AppImage
             glob: appimage/*.AppImage*
-          - name: Windows EXE
+          - name: Linux arm64 AppImage
+            os: ubuntu-22.04-arm
+            bundle: appimage
+            artifact: Sisyphus-Nightly-Linux-arm64-AppImage
+            glob: appimage/*.AppImage*
+          - name: Windows amd64 EXE
             os: windows-latest
             bundle: nsis
-            artifact: Sisyphus-Nightly-Windows-EXE
+            artifact: Sisyphus-Nightly-Windows-amd64-EXE
+            glob: nsis/*.exe*
+          - name: Windows arm64 EXE
+            os: windows-11-arm
+            bundle: nsis
+            artifact: Sisyphus-Nightly-Windows-arm64-EXE
             glob: nsis/*.exe*
 
     steps:
@@ -145,6 +155,10 @@ jobs:
           TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
           TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
         run: npm run tauri build -- --config src-tauri/tauri.release.conf.json --bundles ${{ matrix.bundle }}
+
+      - name: Normalize artifact architecture names
+        working-directory: Sisyphus
+        run: node scripts/normalize-artifact-names.mjs src-tauri/target/release/bundle/${{ matrix.bundle }}
 
       - name: Upload artifact
         uses: actions/upload-artifact@v4
@@ -215,10 +229,12 @@ jobs:
 
             ## 📦 Téléchargements
 
-            | Plateforme | Fichier | Installation |
-            |------------|---------|--------------|
-            | Linux | `.AppImage` | Rendre exécutable (`chmod +x`) puis lancer |
-            | Windows | `.exe` (installeur NSIS) | Lancer l'installeur |
+            | Plateforme | Architecture | Fichier | Installation |
+            |------------|--------------|---------|--------------|
+            | Linux | amd64 | `.AppImage` | Rendre exécutable (`chmod +x`) puis lancer |
+            | Linux | arm64 | `.AppImage` | Rendre exécutable (`chmod +x`) puis lancer |
+            | Windows | amd64 | `.exe` (installeur NSIS) | Lancer l'installeur |
+            | Windows | arm64 | `.exe` (installeur NSIS) | Lancer l'installeur |
 
             - Seules les ${{ env.KEEP_NIGHTLIES }} dernières nightlies sont conservées.
 

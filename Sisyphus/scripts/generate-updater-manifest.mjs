@@ -6,8 +6,10 @@ import { pathToFileURL } from "node:url";
 // produce for a hand-rolled release job. This script rebuilds it from the signed
 // artifacts uploaded by the build matrix.
 const PLATFORMS = [
-  [/-setup\.exe$/i, "windows-x86_64"],
-  [/\.appimage$/i, "linux-x86_64"],
+  [/(?:^|[_-])amd64-setup\.exe$/i, "windows-x86_64"],
+  [/(?:^|[_-])arm64-setup\.exe$/i, "windows-aarch64"],
+  [/(?:^|[_-])amd64\.appimage$/i, "linux-x86_64"],
+  [/(?:^|[_-])arm64\.appimage$/i, "linux-aarch64"],
 ];
 
 function platformFor(artifact) {
