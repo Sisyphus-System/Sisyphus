@@ -259,7 +259,7 @@ async function redirectIfUsernameExists() {
       window.location.href = "compteur.html";
     }
   } catch (error) {
-    console.error("Failed to check the saved username with Tauri Store", error);
+    console.error("Failed to check the saved username from the local database", error);
   }
 }
 
