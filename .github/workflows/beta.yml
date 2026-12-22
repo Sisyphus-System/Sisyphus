@@ -84,7 +84,11 @@ jobs:
             libwebkit2gtk-4.1-dev \
             libfuse2 \
             gstreamer1.0-plugins-base \
-            gstreamer1.0-plugins-good
+            gstreamer1.0-plugins-good \
+            gstreamer1.0-plugins-ugly \
+            gstreamer1.0-libav \
+            gstreamer1.0-alsa \
+            gstreamer1.0-pulseaudio
 
       - name: Install frontend dependencies
         working-directory: Sisyphus

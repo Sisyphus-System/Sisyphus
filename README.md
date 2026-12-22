@@ -41,6 +41,12 @@ npm run tauri build
 
 Your build will be placed in /Sisyphus/Sisyphus/src-tauri/target/release/your-build.appimage or .exe
 
+On Linux, sound playback relies on GStreamer. When building from source, install the plugins and audio sinks before bundling so they get included in the AppImage:
+
+```bash
+sudo apt install gstreamer1.0-plugins-base gstreamer1.0-plugins-good gstreamer1.0-plugins-ugly gstreamer1.0-libav gstreamer1.0-alsa gstreamer1.0-pulseaudio
+```
+
 I recommend to use the release because it's the only version that is verify and we will have problem to help you if you dont use the official version
 
 ## Screenshots
