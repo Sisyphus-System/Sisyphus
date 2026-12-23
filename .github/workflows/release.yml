@@ -188,6 +188,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ needs.bump.outputs.sha || github.sha }}
+          fetch-depth: 0 # historique complet + tags, requis pour lister les commits
 
       - name: Download artifacts
         uses: actions/download-artifact@v4
@@ -209,6 +210,26 @@ jobs:
             exit 1
           fi
 
+      # Liste tous les commits depuis le tag précédent (avec ou sans PR).
+      - name: List commits since previous release
+        id: changes
+        env:
+          TAG: v${{ steps.version.outputs.version }}
+        run: |
+          PREVIOUS=$(git describe --tags --abbrev=0 --match 'v*' --exclude "$TAG" HEAD 2>/dev/null || true)
+          RANGE="${PREVIOUS:+$PREVIOUS..}HEAD"
+          DELIMITER="EOF_$(openssl rand -hex 16)"
+          {
+            echo "log<<$DELIMITER"
+            git log "$RANGE" --no-merges --max-count=500 --pretty='format:- %s (%h) — %an'
+            echo
+            if [ -n "$PREVIOUS" ]; then
+              echo
+              echo "**Full Changelog**: ${{ github.server_url }}/${{ github.repository }}/compare/$PREVIOUS...$TAG"
+            fi
+            echo "$DELIMITER"
+          } >> "$GITHUB_OUTPUT"
+
       # tauri-plugin-updater reads latest.json, which the bundler only writes
       # through tauri-action, so the release job builds it from the .sig files.
       - name: Generate updater manifest
@@ -222,7 +243,7 @@ jobs:
           target_commitish: ${{ needs.bump.outputs.sha || github.sha }}
           draft: ${{ inputs.draft == true }}
           prerelease: ${{ inputs.prerelease == true }}
-          generate_release_notes: true
+          generate_release_notes: false
           body: |
             # Sisyphus v${{ steps.version.outputs.version }}
 
@@ -240,5 +261,9 @@ jobs:
             **Windows :** télécharger et lancer l'installeur `.exe`.
 
             ---
+
+            ## What's Changed
+
+            ${{ steps.changes.outputs.log }}
           files: release/*
           fail_on_unmatched_files: true

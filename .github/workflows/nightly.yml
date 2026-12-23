@@ -181,6 +181,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ needs.check.outputs.sha }}
+          fetch-depth: 0 # historique complet + tags, requis pour lister les commits
 
       - name: Download artifacts
         uses: actions/download-artifact@v4
@@ -203,6 +204,26 @@ jobs:
           gh release delete "${{ needs.check.outputs.tag }}" \
             --repo "${{ github.repository }}" --cleanup-tag --yes || true
 
+      # Liste tous les commits depuis le tag précédent (avec ou sans PR).
+      - name: List commits since previous release
+        id: changes
+        env:
+          TAG: ${{ needs.check.outputs.tag }}
+        run: |
+          PREVIOUS=$(git describe --tags --abbrev=0 --match 'nightly-*' --exclude "$TAG" HEAD 2>/dev/null || true)
+          RANGE="${PREVIOUS:+$PREVIOUS..}HEAD"
+          DELIMITER="EOF_$(openssl rand -hex 16)"
+          {
+            echo "log<<$DELIMITER"
+            git log "$RANGE" --no-merges --max-count=500 --pretty='format:- %s (%h) — %an'
+            echo
+            if [ -n "$PREVIOUS" ]; then
+              echo
+              echo "**Full Changelog**: ${{ github.server_url }}/${{ github.repository }}/compare/$PREVIOUS...$TAG"
+            fi
+            echo "$DELIMITER"
+          } >> "$GITHUB_OUTPUT"
+
       - name: Generate updater manifest
         run: node Sisyphus/scripts/generate-updater-manifest.mjs release "${{ needs.check.outputs.tag }}"
 
@@ -215,7 +236,7 @@ jobs:
           draft: false
           prerelease: true
           make_latest: false
-          generate_release_notes: true
+          generate_release_notes: false
           body: |
             # 🌙 Sisyphus Nightly — v${{ steps.version.outputs.version }}
 
@@ -233,6 +254,10 @@ jobs:
             - Seules les ${{ env.KEEP_NIGHTLIES }} dernières nightlies sont conservées.
 
             ---
+
+            ## What's Changed
+
+            ${{ steps.changes.outputs.log }}
           files: release/*
           fail_on_unmatched_files: true
 
