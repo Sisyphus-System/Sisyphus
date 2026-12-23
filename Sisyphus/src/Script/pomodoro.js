@@ -1,17 +1,51 @@
-const DUREE_TRAVAIL = 0.1 * 60; // remets 15 * 60 après tes tests
-const DUREE_PAUSE = 0.1 * 60; // remets 5 * 60 après tes tests
+const DEFAULT_WORK_MINUTES = 15;
+const DEFAULT_BREAK_MINUTES = 5;
+const MIN_WORK_MINUTES = 1;
+const MAX_WORK_MINUTES = 180;
+const MIN_BREAK_MINUTES = 1;
+const MAX_BREAK_MINUTES = 60;
 const NB_SESSIONS = 3;
 let sessionsTerminees = 0;
 
-let temps = DUREE_TRAVAIL;
+function clampMinutes(value, fallback, min, max) {
+  const parsed = Math.round(Number(value));
+  if (!Number.isFinite(parsed) || parsed < min) return fallback;
+  return Math.min(max, parsed);
+}
+
+function readStoredMinutes(key, fallback, min, max) {
+  const stored = localStorage.getItem(key);
+  if (stored === null) return fallback;
+  const parsed = Math.round(Number(stored));
+  if (!Number.isFinite(parsed)) return fallback;
+  return Math.min(max, Math.max(min, parsed));
+}
+
+let dureeTravail = readStoredMinutes(
+  "pomodoroWorkMinutes",
+  DEFAULT_WORK_MINUTES,
+  MIN_WORK_MINUTES,
+  MAX_WORK_MINUTES,
+) * 60;
+let dureePause = readStoredMinutes(
+  "pomodoroBreakMinutes",
+  DEFAULT_BREAK_MINUTES,
+  MIN_BREAK_MINUTES,
+  MAX_BREAK_MINUTES,
+) * 60;
+
+let temps = dureeTravail;
 let intervalId = null;
 let messageTimeout = null;
 let enPause = false;
+let auRepos = true;
 
 const timerElement = document.getElementById("pomoTimer");
 const startBtn = document.getElementById("pomoStart");
 const pauseBtn = document.getElementById("pomoPause");
 const resetBtn = document.getElementById("pomoReset");
+const workMinutesInput = document.getElementById("pomoWorkMinutes");
+const breakMinutesInput = document.getElementById("pomoBreakMinutes");
 const kicker = document.getElementById("kicker");
 const title = document.getElementById("timer-title");
 
@@ -79,7 +113,7 @@ function tempsEcoule() {
   }
 
   enPause = !enPause;
-  temps = enPause ? DUREE_PAUSE : DUREE_TRAVAIL;
+  temps = enPause ? dureePause : dureeTravail;
   changerTextes();
   timerElement.innerText = "Temps écoulé !";
 
@@ -90,6 +124,7 @@ function tempsEcoule() {
   }, 5000);
 }
 startBtn.addEventListener("click", () => {
+  auRepos = false;
   intervalId = setInterval(diminuerTemps, 1000);
   startBtn.disabled = true;
   pauseBtn.disabled = false;
@@ -107,13 +142,72 @@ resetBtn.addEventListener("click", () => {
 
   enPause = false;
   sessionsTerminees = 0;
-  temps = DUREE_TRAVAIL;
+  auRepos = true;
+  temps = dureeTravail;
   afficherTemps();
   changerTextes();
 
   startBtn.disabled = false;
   pauseBtn.disabled = true;
 });
+
+// Durées choisies : enregistrées et appliquées au prochain cycle, ou tout de
+// suite quand le minuteur est au repos (début / après réinitialisation).
+function applyDurations() {
+  dureeTravail =
+    readStoredMinutes(
+      "pomodoroWorkMinutes",
+      DEFAULT_WORK_MINUTES,
+      MIN_WORK_MINUTES,
+      MAX_WORK_MINUTES,
+    ) * 60;
+  dureePause =
+    readStoredMinutes(
+      "pomodoroBreakMinutes",
+      DEFAULT_BREAK_MINUTES,
+      MIN_BREAK_MINUTES,
+      MAX_BREAK_MINUTES,
+    ) * 60;
+
+  if (auRepos) {
+    temps = dureeTravail;
+    afficherTemps();
+  }
+}
+
+function onDurationInput(input, key, fallback, min, max) {
+  input.addEventListener("input", () => {
+    const value = clampMinutes(input.value, null, min, max);
+    if (value === null) return; // saisie incomplète, on attend la validation
+    localStorage.setItem(key, String(value));
+    applyDurations();
+  });
+
+  input.addEventListener("change", () => {
+    const value = clampMinutes(input.value, fallback, min, max);
+    input.value = String(value);
+    localStorage.setItem(key, String(value));
+    applyDurations();
+  });
+}
+
+onDurationInput(
+  workMinutesInput,
+  "pomodoroWorkMinutes",
+  DEFAULT_WORK_MINUTES,
+  MIN_WORK_MINUTES,
+  MAX_WORK_MINUTES,
+);
+onDurationInput(
+  breakMinutesInput,
+  "pomodoroBreakMinutes",
+  DEFAULT_BREAK_MINUTES,
+  MIN_BREAK_MINUTES,
+  MAX_BREAK_MINUTES,
+);
+
+workMinutesInput.value = String(dureeTravail / 60);
+breakMinutesInput.value = String(dureePause / 60);
 
 // état initial de la page
 afficherTemps();

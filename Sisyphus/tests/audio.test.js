@@ -5,9 +5,12 @@ import vm from "node:vm";
 
 const source = readFileSync(new URL("../src/Script/audio.js", import.meta.url), "utf8");
 
-function load({ fetchImpl } = {}) {
+function load({ fetchImpl, convertFileSrc } = {}) {
   const calls = { fetch: [], created: [], audios: [] };
   const window = {};
+  if (convertFileSrc) {
+    window.__TAURI__ = { core: { convertFileSrc } };
+  }
   const sandbox = {
     window,
     console: { error() {}, log() {} },
@@ -83,5 +86,31 @@ describe("audio.js", () => {
     assert.equal(played.src, "/assets/test.wav");
     assert.equal(played.volume, 1);
     assert.equal(played.playCalls, 1);
+  });
+
+  it("converts a bare filesystem path from a previous version into an asset URL", async () => {
+    const { audio, calls } = load({
+      convertFileSrc: (path) => `asset://localhost/${encodeURIComponent(path)}`,
+    });
+
+    await audio.play("C:\\Users\\arthu\\music\\alarm.mp3", 1);
+
+    const expected = `asset://localhost/${encodeURIComponent(
+      "C:\\Users\\arthu\\music\\alarm.mp3",
+    )}`;
+    assert.equal(calls.fetch[0], expected);
+    assert.equal(audio.toPlayableUrl("C:\\Users\\arthu\\music\\alarm.mp3"), expected);
+  });
+
+  it("leaves bundled assets and real URLs untouched", async () => {
+    const { audio } = load({
+      convertFileSrc: () => {
+        throw new Error("should not be called");
+      },
+    });
+
+    assert.equal(audio.toPlayableUrl("/assets/alarm.wav"), "/assets/alarm.wav");
+    assert.equal(audio.toPlayableUrl("asset://localhost/a"), "asset://localhost/a");
+    assert.equal(audio.toPlayableUrl("blob:test/1"), "blob:test/1");
   });
 });

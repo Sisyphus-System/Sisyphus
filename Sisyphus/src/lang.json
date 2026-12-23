@@ -79,7 +79,16 @@
         "pomodoro.kicker.pause": "Prend un instant pour te reposer",
         "pomodoro.title.pause": "Session de Pause",
         "pomodoro.kicker.fin": "Bravo, vous avez terminé votre session pomodoro !",
-        "pomodoro.title.fin": "Session Pomodoro terminé !"
+        "pomodoro.title.fin": "Session Pomodoro terminé !",
+        "pomodoro.workDuration": "Concentration (min)",
+        "pomodoro.breakDuration": "Pause (min)",
+        "pomodoro.durationsLabel": "Durées du pomodoro",
+        "settings.curent.username": "Pseudo actuel : ",
+        "settings.changeUsername.title": "Changer de Pseudo",
+        "change-username.placeholder": "Entrez votre nouveau pseudo",
+        "settings.select-sound": "Modifier l'alarme",
+        "settings.select-soundDescription": "Change le son par default de l'alarme par le votre",
+        "settings.select-soundButton": "Importer un fichier"
       }
     },
     "en": {
@@ -160,7 +169,16 @@
         "pomodoro.kicker.pause": "Take a moment to rest",
         "pomodoro.title.pause": "Break session",
         "pomodoro.kicker.fin": "Congratulations, you have completed your pomodoro session!",
-        "pomodoro.title.fin": "Pomodoro session finished!"
+        "pomodoro.title.fin": "Pomodoro session finished!",
+        "pomodoro.workDuration": "Focus (min)",
+        "pomodoro.breakDuration": "Break (min)",
+        "pomodoro.durationsLabel": "Pomodoro durations",
+        "settings.curent.username": "Current username : ",
+        "settings.changeUsername.title": "Change Username",
+        "change-username.placeholder": "Enter your new username",
+        "settings.select-sound": "Modify the Alarm",
+        "settings.select-soundDescription": "Change the default sound of the alarm for yours",
+        "settings.select-soundButton": "Import a file"
       }
     }
   }

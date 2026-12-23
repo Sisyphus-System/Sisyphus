@@ -121,9 +121,7 @@
 
     <main class="timer-main">
       <section class="timer-card" aria-labelledby="timer-title">
-        <p class="timer-kicker" data-i18n="timer.kicker">
-          Prenez un instant pour vous
-        </p>
+        <p class="timer-kicker"><span class="timer-kicker-text" data-i18n="timer.kicker">Prenez un instant pour vous</span><span id="username" class="timer-username"></span></p>
         <h1 id="timer-title" class="timer-title" data-i18n="timer.title">
           Session de concentration
         </h1>
@@ -198,5 +196,6 @@
       </section>
     </main>
     <script src="/Script/i18n.js"></script>
+    <script src="/Script/get-username.js"></script>
   </body>
 </html>

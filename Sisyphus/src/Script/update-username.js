@@ -13,4 +13,6 @@ usernameButton.addEventListener("click", async () => {
   } catch (error) {
     console.error("Failed to update username", error);
   }
+
+  window.location.reload();
 });

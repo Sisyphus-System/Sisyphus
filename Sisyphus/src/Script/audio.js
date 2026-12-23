@@ -26,10 +26,11 @@
   }
 
   function preload(source) {
-    loadBlobUrl(source).catch((error) => console.error(error));
+    loadBlobUrl(toPlayableUrl(source)).catch((error) => console.error(error));
   }
 
-  async function play(source, volume) {
+  async function play(rawSource, volume) {
+    const source = toPlayableUrl(rawSource);
     let url = source;
     try {
       url = await loadBlobUrl(source);
@@ -46,5 +47,32 @@
     return audio;
   }
 
-  window.SisyphusAudio = { preload, play };
+  // Une version précédente enregistrait directement le chemin absolu choisi dans
+  // le dialogue (ex. C:\Users\...\alarm.mp3). La WebView ne sait pas lire un
+  // chemin brut : on le convertit une fois en URL asset:// pour que l'alarme
+  // fonctionne aussi pour les utilisateurs qui ont déjà un son choisi.
+  function isBarePath(source) {
+    if (typeof source !== "string") return false;
+    // Chemin Windows absolu (C:\... ou C:/...) : le "C:" ressemble à un schéma
+    // d'URL, il faut le reconnaître avant la vérification des schémas.
+    if (/^[a-zA-Z]:[\\/]/.test(source)) return true;
+    // URLs (asset://, http://, blob:, data:...) : rien à convertir.
+    if (/^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(source)) return false;
+    // Chemins embarqués de l'application (ex. /assets/alarm.wav) : déjà servis
+    // par le protocole tauri:// de la WebView.
+    if (source.startsWith("/assets/") || source.startsWith("assets/")) {
+      return false;
+    }
+    return true;
+  }
+
+  function toPlayableUrl(source) {
+    if (!isBarePath(source)) return source;
+    const convertFileSrc = window.__TAURI__?.core?.convertFileSrc;
+    return typeof convertFileSrc === "function"
+      ? convertFileSrc(source)
+      : source;
+  }
+
+  window.SisyphusAudio = { preload, play, toPlayableUrl };
 })();

@@ -354,6 +354,22 @@ input:focus-visible {
   margin: 0 0 8px;
   color: var(--color-muted);
   font-size: 0.875rem;
+  white-space: nowrap;
+}
+
+.timer-kicker-text:not(:empty) {
+  margin-right: 0.35em;
+}
+
+.timer-username {
+  display: inline;
+  color: orange;
+  font-size: 0.975rem;
+  font-weight: 600;
+}
+
+.timer-username:empty {
+  display: none;
 }
 
 .timer-title {
@@ -451,6 +467,47 @@ input:focus-visible {
   opacity: 0.45;
 }
 
+.timer-durations {
+  display: flex;
+  margin-top: 18px;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+}
+
+.timer-duration {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--color-muted);
+  font-size: 0.8rem;
+  font-weight: 550;
+  white-space: nowrap;
+}
+
+.timer-duration-input {
+  width: 64px;
+  min-height: 36px;
+  padding: 0 8px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 8px;
+  background: var(--color-surface-raised);
+  color: var(--color-text);
+  font-size: 0.85rem;
+  font-weight: 600;
+  text-align: center;
+  transition: border-color 140ms ease;
+}
+
+.timer-duration-input:focus {
+  border-color: var(--color-accent);
+}
+
+.timer-duration-input:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
 .settings-main,
 .store-main {
   width: min(100%, 660px);
@@ -513,6 +570,37 @@ input:focus-visible {
 
 .settings-row-copy {
   min-width: 0;
+}
+
+.settings-row-username .settings-row-copy {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  align-items: flex-start;
+}
+
+.settings-row-username .settings-row-description {
+  margin-top: 0;
+  white-space: nowrap;
+}
+
+.settings-row-username .timer-username {
+  display: block;
+  max-width: 100%;
+  margin-top: 2px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.settings-row .user-input {
+  flex: 1 1 auto;
+  width: auto;
+  min-width: 0;
+}
+
+.settings-row .welcome-button {
+  flex: none;
 }
 
 .settings-row-title {

@@ -293,17 +293,31 @@
           </button>
         </div>
       </section>
+
       <section class="settings-section" aria-labelledby="change-username-title">
-        <div class="settings-row">
-          <span id="change-username-title" class="settings-row-title"
-            >Change Username</span
-          >
+        <h2
+          id="change-username-title"
+          class="settings-section-title"
+          data-i18n="settings.changeUsername.title"
+        >
+          Change Username
+        </h2>
+        <div class="settings-row settings-row-username">
+          <div class="settings-row-copy">
+            <span
+              id="current-username-description"
+              class="settings-row-description"
+              data-i18n="settings.curent.username"
+            ></span>
+            <span id="username" class="timer-username"> </span>
+          </div>
           <input
             id="change-username-input"
             class="user-input"
             type="text"
             placeholder="Enter new username"
             aria-labelledby="change-username-title"
+            data-i18n-placeholder="change-username.placeholder"
           />
           <button
             id="change-username-button"
@@ -315,8 +329,34 @@
           </button>
         </div>
       </section>
+      <section class="settings-section" aria-labelledby="sound-title">
+        <h2
+          id="sound-title"
+          class="settings-section-title"
+          data-i18n="settings.select-sound"
+        >
+          Sélectionner un son
+        </h2>
+        <div class="settings-row">
+          <div class="settings-row-copy">
+            <span
+              class="settings-row-description"
+              data-i18n="settings.select-soundDescription"
+            >
+              Regler le son pour les alertes et les alarmes
+            </span>
+          </div>
+          <button
+            id="buttonSelectSound"
+            class="setting-button"
+            data-i18n="settings.select-soundButton"
+          ></button>
+        </div>
+      </section>
     </main>
     <script src="/Script/update-username.js"></script>
     <script src="/Script/i18n.js"></script>
+    <script src="/Script/get-username.js"></script>
+    <script type="module" src="/Script/change-sound.js"></script>
   </body>
 </html>

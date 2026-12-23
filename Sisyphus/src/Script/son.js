@@ -1,5 +1,5 @@
 const volumeRange = document.getElementById("sound-toggle");
-const soundSelect = document.getElementById("soundSelect"); // facultatif
+const soundInput = document.getElementById("soundInput"); // facultatif
 
 const DEFAULT_ALARM_SOUND = "/assets/alarm.wav";
 const PREVIEW_SOUND = "/assets/test.wav";
@@ -18,8 +18,8 @@ function getSelectedSound() {
 // reprend les derniers choix
 volumeRange.value = localStorage.getItem("alarmVolume") ?? "50";
 
-if (soundSelect) {
-  soundSelect.value = getSelectedSound() ?? DEFAULT_ALARM_SOUND;
+if (soundInput) {
+  soundInput.value = getSelectedSound() ?? DEFAULT_ALARM_SOUND;
 }
 
 window.SisyphusAudio.preload(getSelectedSound() ?? PREVIEW_SOUND);

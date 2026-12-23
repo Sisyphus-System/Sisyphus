@@ -123,9 +123,12 @@
 
     <main class="timer-main">
       <section class="timer-card" aria-labelledby="timer-title">
-        <p id="kicker" class="timer-kicker" data-i18n="pomodoro.kicker">
-          Prenez un instant pour vous
+        <p id="kicker" class="timer-kicker">
+          <span class="timer-kicker-text" data-i18n="pomodoro.kicker"
+            >Prenez un instant pour travailler</span
+          ><span id="username" class="timer-username"></span>
         </p>
+
         <h1 id="timer-title" class="timer-title" data-i18n="pomodoro.title">
           Session de concentration
         </h1>
@@ -197,9 +200,53 @@
             <span data-i18n="pomodoro.reset">Réinitialiser</span>
           </button>
         </div>
+        <div
+          class="timer-durations"
+          role="group"
+          data-i18n-aria-label="pomodoro.durationsLabel"
+          aria-label="Durées du pomodoro"
+        >
+          <label class="timer-duration" for="pomoWorkMinutes">
+            <span
+              class="timer-duration-label"
+              data-i18n="pomodoro.workDuration"
+            >
+              Concentration (min)
+            </span>
+            <input
+              id="pomoWorkMinutes"
+              class="timer-duration-input"
+              type="number"
+              min="1"
+              max="180"
+              step="1"
+              value="15"
+              inputmode="numeric"
+            />
+          </label>
+          <label class="timer-duration" for="pomoBreakMinutes">
+            <span
+              class="timer-duration-label"
+              data-i18n="pomodoro.breakDuration"
+            >
+              Pause (min)
+            </span>
+            <input
+              id="pomoBreakMinutes"
+              class="timer-duration-input"
+              type="number"
+              min="1"
+              max="60"
+              step="1"
+              value="5"
+              inputmode="numeric"
+            />
+          </label>
+        </div>
       </section>
     </main>
 
     <script src="/Script/i18n.js"></script>
+    <script src="/Script/get-username.js"></script>
   </body>
 </html>
