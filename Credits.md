@@ -6,6 +6,7 @@ For this project we use :
 "@tauri-apps/plugin-process"
 "@tauri-apps/plugin-updater"
 "tailwindcss"
+"@tauri-apps/plugin-dialog": "^2.9.0",
 All of them are from npm
 
 Our alarm sound is from there :
