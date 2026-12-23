@@ -1,6 +1,6 @@
 [package]
 name = "Sisyphus"
-version = "0.4.0"
+version = "0.6.0"
 description = "A Work Companion App"
 authors = ["tenox"]
 edition = "2024"
