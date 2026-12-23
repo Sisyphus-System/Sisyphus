@@ -4,6 +4,7 @@
   <img src="https://tenox.vortex-smp.fr/assets/64x64.png">
 </p>
 A work companion app with a cute companion
+https://www.sisyphusapp.us.ci
 
 ## Table of Contents
 
