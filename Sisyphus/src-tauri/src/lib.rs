@@ -174,6 +174,16 @@ fn write_session(connection: &Connection, session: &Session) -> Result<(), Strin
         )
         .map_err(|error| error.to_string())?;
 
+    let mut open_segment = open_segment;
+    if accumulated_ms < closed_total {
+        // The frontend reports less banked time than the stored closed segments:
+        // rebuild from scratch so the database matches the state it sent.
+        transaction
+            .execute("DELETE FROM session", [])
+            .map_err(|error| error.to_string())?;
+        open_segment = None;
+    }
+
     if let Some((id, open_start)) = open_segment {
         if running && started_at == Some(open_start) && accumulated_ms == closed_total {
             return Ok(());
@@ -499,6 +509,34 @@ mod tests {
             .unwrap();
         assert_eq!(username, "Camille");
         assert_eq!(points, 0);
+    }
+
+    #[test]
+    fn lower_accumulated_value_rebuilds_the_segments() {
+        let connection = database();
+        write_session(
+            &connection,
+            &Session {
+                accumulated_ms: 600_000,
+                started_at: None,
+                running: false,
+            },
+        )
+        .unwrap();
+        write_session(
+            &connection,
+            &Session {
+                accumulated_ms: 120_000,
+                started_at: Some(T0),
+                running: true,
+            },
+        )
+        .unwrap();
+
+        let restored = read_session(&connection).unwrap();
+        assert_eq!(restored.accumulated_ms, 120_000);
+        assert_eq!(restored.started_at, Some(T0));
+        assert!(restored.running);
     }
 
     #[test]
