@@ -4,6 +4,9 @@
 
 export const RESUME_GRACE_MS = 60_000;
 export const SESSION_HEARTBEAT_MS = 15_000;
+// A gap this long between two heartbeats means the computer was asleep (or the
+// app frozen): background throttling alone delays timers by about a minute.
+export const SLEEP_GAP_MS = 5 * 60_000;
 
 export function createSession() {
   return { accumulatedMs: 0, startedAt: null, running: false };
@@ -64,13 +67,17 @@ export function settleSession(session, now = Date.now(), maxGap = RESUME_GRACE_M
 }
 
 // Bank the elapsed time and restart the timestamp window, so a crash or a hard
-// shutdown loses at most one heartbeat.
-export function foldSession(session, now = Date.now()) {
+// shutdown loses at most one heartbeat. A gap longer than `maxGap` is treated
+// like an offline gap (sleep, hibernation) and only credited `RESUME_GRACE_MS`.
+export function foldSession(session, now = Date.now(), maxGap = Infinity) {
   if (!session.running) {
     return session;
   }
 
-  return { accumulatedMs: elapsedMs(session, now), startedAt: now, running: true };
+  const gap = Math.max(0, now - session.startedAt);
+  const credited = gap > maxGap ? Math.min(gap, RESUME_GRACE_MS) : gap;
+
+  return { accumulatedMs: session.accumulatedMs + credited, startedAt: now, running: true };
 }
 
 export function formatDuration(milliseconds) {

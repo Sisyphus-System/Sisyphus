@@ -8,6 +8,7 @@ import {
   resetSession,
   SESSION_HEARTBEAT_MS,
   settleSession,
+  SLEEP_GAP_MS,
   startSession,
 } from "./session.js";
 
@@ -324,13 +325,23 @@ function startHeartbeat() {
   heartbeatId = setInterval(() => {
     if (!currentSession.running) return;
 
-    currentSession = foldSession(currentSession);
+    currentSession = foldSession(currentSession, Date.now(), SLEEP_GAP_MS);
     saveSession(currentSession);
   }, SESSION_HEARTBEAT_MS);
 }
 
 function stopHeartbeat() {
   if (heartbeatId === null) return;
+// After a wake-up the display ticker can run before the heartbeat: settle the
+// sleep gap first so the timer never shows the hours spent asleep.
+function settleSleepGap(now = Date.now()) {
+  if (!currentSession.running) return;
+  if (now - currentSession.startedAt <= SLEEP_GAP_MS) return;
+
+  currentSession = foldSession(currentSession, now, SLEEP_GAP_MS);
+  saveSession(currentSession);
+}
+
 
   clearInterval(heartbeatId);
   heartbeatId = null;
@@ -381,6 +392,7 @@ function initializeTimer() {
 
     clearInterval(tickerId);
     tickerId = null;
+    settleSleepGap();
   }
 
   function startTicker() {

@@ -12,6 +12,7 @@ import {
   resetSession,
   SESSION_HEARTBEAT_MS,
   settleSession,
+  SLEEP_GAP_MS,
   startSession,
 } from "../src/Script/session.js";
 
@@ -101,6 +102,19 @@ describe("navigation and restart lifecycle", () => {
     assert.equal(settled.running, true);
     assert.equal(settled.accumulatedMs, RESUME_GRACE_MS);
     assert.equal(elapsedMs(settled, T0 + 8 * 3_600_000 + 1_000), RESUME_GRACE_MS + 1_000);
+  });
+
+  it("does not bill a sleep gap detected by the heartbeat", () => {
+    const running = startSession(createSession(), T0);
+    const afterSleep = foldSession(running, T0 + 8 * 3_600_000, SLEEP_GAP_MS);
+
+    assert.equal(afterSleep.accumulatedMs, RESUME_GRACE_MS);
+    assert.equal(afterSleep.startedAt, T0 + 8 * 3_600_000);
+    assert.equal(afterSleep.running, true);
+
+    // a normal (even throttled) heartbeat is still credited in full
+    const throttled = foldSession(running, T0 + 70_000, SLEEP_GAP_MS);
+    assert.equal(throttled.accumulatedMs, 70_000);
   });
 
   it("leaves paused sessions alone", () => {
