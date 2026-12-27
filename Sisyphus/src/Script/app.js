@@ -303,13 +303,15 @@ const SESSION_LIVE_KEY = "sisyphus-session-live";
 
 let currentSession = createSession();
 let heartbeatId = null;
+let sessionLoaded = false;
 
 async function loadSession() {
   try {
     return normalizeSession(await invoke("get_session"));
   } catch (error) {
     console.error("Failed to load the saved session", error);
-    return createSession();
+    // Not an empty session: the next save would overwrite the stored time.
+    return null;
   }
 }
 
@@ -330,8 +332,6 @@ function startHeartbeat() {
   }, SESSION_HEARTBEAT_MS);
 }
 
-function stopHeartbeat() {
-  if (heartbeatId === null) return;
 // After a wake-up the display ticker can run before the heartbeat: settle the
 // sleep gap first so the timer never shows the hours spent asleep.
 function settleSleepGap(now = Date.now()) {
@@ -342,6 +342,8 @@ function settleSleepGap(now = Date.now()) {
   saveSession(currentSession);
 }
 
+function stopHeartbeat() {
+  if (heartbeatId === null) return;
 
   clearInterval(heartbeatId);
   heartbeatId = null;
@@ -359,6 +361,9 @@ function applySession(next, persist = true) {
 // gap that `settleSession` then clamps away.
 async function initializeSession() {
   const stored = await loadSession();
+  if (!stored) return;
+
+  sessionLoaded = true;
   let next = stored;
 
   if (sessionStorage.getItem(SESSION_LIVE_KEY) !== "1") {
@@ -376,9 +381,18 @@ function initializeTimer() {
   const resetButton = document.getElementById("resetBtn");
   if (!timerDisplay || !startButton || !pauseButton || !resetButton) return;
 
+  if (!sessionLoaded) {
+    timerDisplay.textContent = "--:--:--";
+    for (const button of [startButton, pauseButton, resetButton]) button.disabled = true;
+    const sessionError = document.getElementById("session-error");
+    if (sessionError) sessionError.hidden = false;
+    return;
+  }
+
   let tickerId = null;
 
   function render() {
+    settleSleepGap();
     timerDisplay.textContent = formatDuration(elapsedMs(currentSession));
   }
 
@@ -392,7 +406,6 @@ function initializeTimer() {
 
     clearInterval(tickerId);
     tickerId = null;
-    settleSleepGap();
   }
 
   function startTicker() {
