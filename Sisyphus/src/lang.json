@@ -77,10 +77,10 @@
         "pomodoro.startLabel": "Lancer le pomodoro",
         "pomodoro.pauseLabel": "Mettre en pause le pomodoro",
         "pomodoro.resetLabel": "Réinitialiser le pomodoro",
-        "pomodoro.kicker.pause": "Prend un instant pour te reposer",
+        "pomodoro.kicker.pause": "Prenez un instant pour vous reposer",
         "pomodoro.title.pause": "Session de Pause",
         "pomodoro.kicker.fin": "Bravo, vous avez terminé votre session pomodoro !",
-        "pomodoro.title.fin": "Session Pomodoro terminé !",
+        "pomodoro.title.fin": "Session Pomodoro terminée !",
         "pomodoro.workDuration": "Concentration (min)",
         "pomodoro.breakDuration": "Pause (min)",
         "pomodoro.durationsLabel": "Durées du pomodoro",
@@ -88,10 +88,10 @@
         "pomodoro.done": "Terminé !",
         "settings.curent.username": "Pseudo actuel : ",
         "settings.changeUsername.title": "Changer de Pseudo",
+        "settings.changeUsername.error": "Impossible de modifier le pseudo (32 caractères maximum).",
         "change-username.placeholder": "Entrez votre nouveau pseudo",
         "settings.select-sound": "Modifier l'alarme",
-        "settings.changeUsername.error": "Impossible de modifier le pseudo (32 caractères maximum).",
-        "settings.select-soundDescription": "Change le son par default de l'alarme par le votre",
+        "settings.select-soundDescription": "Remplacez le son par défaut de l'alarme par le vôtre",
         "settings.select-soundButton": "Importer un fichier"
       }
     },
@@ -131,10 +131,10 @@
         "timer.startLabel": "Start timer",
         "timer.pauseLabel": "Pause timer",
         "timer.resetLabel": "Reset timer",
+        "timer.loadError": "Unable to load your saved time. It has not been changed: restart Sisyphus to try again.",
         "store.eyebrow": "Sisyphus",
         "store.title": "Rewards",
         "store.description": "Find personalization options for your space here.",
-        "timer.loadError": "Unable to load your saved time. It has not been changed: restart Sisyphus to try again.",
         "store.soon": "Coming soon",
         "store.comingSoon": "The rewards are being prepared. New ways to personalize your experience will be available soon.",
         "store.back": "Back to timer",
@@ -182,11 +182,11 @@
         "pomodoro.done": "Done!",
         "settings.curent.username": "Current username : ",
         "settings.changeUsername.title": "Change Username",
+        "settings.changeUsername.error": "Unable to change the username (32 characters maximum).",
         "change-username.placeholder": "Enter your new username",
         "settings.select-sound": "Modify the Alarm",
         "settings.select-soundDescription": "Change the default sound of the alarm for yours",
         "settings.select-soundButton": "Import a file"
-        "settings.changeUsername.error": "Unable to change the username (32 characters maximum).",
       }
     }
   }
