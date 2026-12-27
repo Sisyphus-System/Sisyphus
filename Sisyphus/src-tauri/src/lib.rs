@@ -193,6 +193,29 @@ fn write_session(connection: &Connection, session: &Session) -> Result<(), Strin
         // matches the state sent by the frontend (including capped offline gaps).
         let banked_from_open = (accumulated_ms - closed_total).max(0);
         let finish_time = open_start.saturating_add(banked_from_open);
+
+        // Heartbeats produce back-to-back segments: absorb the previous one
+        // instead of keeping a new row every 15 seconds.
+        let previous: Option<(i64, i64)> = transaction
+            .query_row(
+                "SELECT id, start_time FROM session WHERE finish_time = ?1 AND finish_time >= start_time ORDER BY id DESC LIMIT 1",
+                params![open_start],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .optional()
+            .map_err(|error| error.to_string())?;
+        if let Some((previous_id, previous_start)) = previous {
+            transaction
+                .execute("DELETE FROM session WHERE id = ?1", params![previous_id])
+                .map_err(|error| error.to_string())?;
+            transaction
+                .execute(
+                    "UPDATE session SET start_time = ?1 WHERE id = ?2",
+                    params![previous_start, id],
+                )
+                .map_err(|error| error.to_string())?;
+        }
+
         transaction
             .execute(
                 "UPDATE session SET finish_time = ?1 WHERE id = ?2",
@@ -536,6 +559,32 @@ mod tests {
         let restored = read_session(&connection).unwrap();
         assert_eq!(restored.accumulated_ms, 120_000);
         assert_eq!(restored.started_at, Some(T0));
+        assert!(restored.running);
+    }
+
+    #[test]
+    fn heartbeats_extend_the_previous_segment() {
+        let connection = database();
+        for beat in 0..=20 {
+            write_session(
+                &connection,
+                &Session {
+                    accumulated_ms: beat * 15_000,
+                    started_at: Some(T0 + beat * 15_000),
+                    running: true,
+                },
+            )
+            .unwrap();
+        }
+
+        let count: i64 = connection
+            .query_row("SELECT COUNT(*) FROM session", [], |row| row.get(0))
+            .unwrap();
+        assert_eq!(count, 2);
+
+        let restored = read_session(&connection).unwrap();
+        assert_eq!(restored.accumulated_ms, 300_000);
+        assert_eq!(restored.started_at, Some(T0 + 300_000));
         assert!(restored.running);
     }
 
