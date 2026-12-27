@@ -46,7 +46,8 @@ const pauseBtn = document.getElementById("pomoPause");
 const resetBtn = document.getElementById("pomoReset");
 const workMinutesInput = document.getElementById("pomoWorkMinutes");
 const breakMinutesInput = document.getElementById("pomoBreakMinutes");
-const kicker = document.getElementById("kicker");
+// Seulement le texte : traduire tout le paragraphe effacerait le pseudo.
+const kicker = document.querySelector("#kicker .timer-kicker-text");
 const title = document.getElementById("timer-title");
 
 function changerCle(element, cle) {
