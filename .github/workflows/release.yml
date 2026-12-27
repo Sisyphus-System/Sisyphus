@@ -24,10 +24,33 @@ permissions:
 
 jobs:
   # ─────────────────────────────────────────────
+  # Lancement manuel : refuse une version déjà publiée,
+  # pour ne pas remplacer les fichiers de sa release.
+  # (un brouillon n'a pas encore de tag, il peut être refait)
+  # ─────────────────────────────────────────────
+  check:
+    name: Check version is not published
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Refuse an already published version
+        if: github.event_name == 'workflow_dispatch'
+        run: |
+          VERSION=$(node -p "require('./Sisyphus/package.json').version")
+          EXISTING=$(git ls-remote --tags origin "refs/tags/v$VERSION")
+          if [ -n "$EXISTING" ]; then
+            echo "::error::La version $VERSION est déjà publiée (tag v$VERSION). Augmentez la version avant de relancer la release."; exit 1
+          fi
+
+  # ─────────────────────────────────────────────
   # Build : Linux + Windows (amd64)
   # ─────────────────────────────────────────────
   build:
     name: Build ${{ matrix.name }}
+    needs: check
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
