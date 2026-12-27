@@ -14,6 +14,7 @@
     <meta name="theme-color" content="#151515" />
     <title>Sisyphus</title>
     <link rel="stylesheet" href="/CSS/index.css" />
+    <script type="module" src="/Script/pomodoro-watcher.js"></script>
     <script type="module" src="/Script/app.js"></script>
   </head>
   <body class="settings-page">
@@ -302,10 +303,10 @@
         >
           Change Username
         </h2>
-        <div class="settings-row settings-row-username">
         <p id="change-username-error" class="form-error" role="alert" data-i18n="settings.changeUsername.error" hidden>
           Impossible de modifier le pseudo (32 caractères maximum).
         </p>
+        <div class="settings-row settings-row-username">
           <div class="settings-row-copy">
             <span
               id="current-username-description"
@@ -318,8 +319,8 @@
             id="change-username-input"
             class="user-input"
             type="text"
-            placeholder="Enter new username"
             maxlength="32"
+            placeholder="Enter new username"
             aria-labelledby="change-username-title"
             data-i18n-placeholder="change-username.placeholder"
           />

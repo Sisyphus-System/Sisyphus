@@ -1,44 +1,30 @@
-const DEFAULT_WORK_MINUTES = 15;
-const DEFAULT_BREAK_MINUTES = 5;
-const MIN_WORK_MINUTES = 1;
-const MAX_WORK_MINUTES = 180;
-const MIN_BREAK_MINUTES = 1;
-const MAX_BREAK_MINUTES = 60;
-const NB_SESSIONS = 3;
-let sessionsTerminees = 0;
+import {
+  avancerEtSonner,
+  chargerEtat,
+  DEFAULT_BREAK_MINUTES,
+  DEFAULT_WORK_MINUTES,
+  durees,
+  MAX_BREAK_MINUTES,
+  MAX_WORK_MINUTES,
+  MIN_BREAK_MINUTES,
+  MIN_WORK_MINUTES,
+  prechargerAlarme,
+  sauverEtat,
+  TICK_MS,
+} from "./pomodoro-common.js";
+import {
+  createPomodoro,
+  pausePomodoro,
+  remainingSeconds,
+  setIdleDuration,
+  startPomodoro,
+} from "./pomodoro-state.js";
 
 function clampMinutes(value, fallback, min, max) {
   const parsed = Math.round(Number(value));
   if (!Number.isFinite(parsed) || parsed < min) return fallback;
   return Math.min(max, parsed);
 }
-
-function readStoredMinutes(key, fallback, min, max) {
-  const stored = localStorage.getItem(key);
-  if (stored === null) return fallback;
-  const parsed = Math.round(Number(stored));
-  if (!Number.isFinite(parsed)) return fallback;
-  return Math.min(max, Math.max(min, parsed));
-}
-
-let dureeTravail = readStoredMinutes(
-  "pomodoroWorkMinutes",
-  DEFAULT_WORK_MINUTES,
-  MIN_WORK_MINUTES,
-  MAX_WORK_MINUTES,
-) * 60;
-let dureePause = readStoredMinutes(
-  "pomodoroBreakMinutes",
-  DEFAULT_BREAK_MINUTES,
-  MIN_BREAK_MINUTES,
-  MAX_BREAK_MINUTES,
-) * 60;
-
-let temps = dureeTravail;
-let intervalId = null;
-let messageTimeout = null;
-let enPause = false;
-let auRepos = true;
 
 const timerElement = document.getElementById("pomoTimer");
 const startBtn = document.getElementById("pomoStart");
@@ -50,145 +36,112 @@ const breakMinutesInput = document.getElementById("pomoBreakMinutes");
 const kicker = document.querySelector("#kicker .timer-kicker-text");
 const title = document.getElementById("timer-title");
 
-function changerCle(element, cle) {
-  element.dataset.i18n = cle;
-
-  const config = JSON.parse(localStorage.getItem("sisyphus-i18n") ?? "null");
-  if (!config) return;
-
-  const langue =
-    localStorage.getItem("sisyphus-language") ?? config.defaultLanguage;
-  window.SisyphusI18n.translatePage(langue, config);
+function lireConfigLangue() {
+  try {
+    const config = JSON.parse(localStorage.getItem("sisyphus-i18n") ?? "null");
+    if (!config?.languages?.[config.defaultLanguage]) return null;
+    const stockee = localStorage.getItem("sisyphus-language");
+    const langue = stockee && config.languages[stockee] ? stockee : config.defaultLanguage;
+    return { config, langue };
+  } catch {
+    return null;
+  }
 }
 
-function changerTextes() {
-  changerCle(kicker, enPause ? "pomodoro.kicker.pause" : "pomodoro.kicker");
-  changerCle(title, enPause ? "pomodoro.title.pause" : "pomodoro.title");
-}
-
-function afficherTemps() {
-  const minutes = String(Math.floor(temps / 60)).padStart(2, "0");
-  const secondes = String(Math.floor(temps % 60)).padStart(2, "0");
-  timerElement.innerText = minutes + ":" + secondes;
-}
-
-function diminuerTemps() {
-  temps = temps - 1;
-  afficherTemps();
-  if (temps <= 0) tempsEcoule();
-}
-
-const DEFAULT_ALARM_SOUND = "/assets/alarm.wav";
-const LEGACY_ALARM_SOUNDS = new Set(["assets/alarm.mp3", "/assets/alarm.mp3"]);
-
-function getAlarmSound() {
-  const saved = localStorage.getItem("alarmSound");
-  // WAV se décode avec les plugins GStreamer de base, contrairement au MP3
-  // qui peut manquer sur Linux.
-  if (!saved || LEGACY_ALARM_SOUNDS.has(saved)) return DEFAULT_ALARM_SOUND;
-  return saved;
-}
-
-function jouerAlarme() {
-  const volume = Number(localStorage.getItem("alarmVolume") ?? 50) / 100;
-  window.SisyphusAudio.play(getAlarmSound(), volume).catch((erreur) =>
-    console.error(erreur),
+function traduire(cle, defaut) {
+  const lu = lireConfigLangue();
+  if (!lu) return defaut;
+  const { config, langue } = lu;
+  return (
+    config.languages[langue].translations?.[cle] ??
+    config.languages[config.defaultLanguage].translations?.[cle] ??
+    defaut
   );
 }
 
-function tempsEcoule() {
-  clearInterval(intervalId);
-  jouerAlarme();
+// Ne relance la traduction de la page que si les clés ont changé.
+function changerTextes(cleKicker, cleTitre) {
+  if (kicker.dataset.i18n === cleKicker && title.dataset.i18n === cleTitre) return;
 
-  startBtn.disabled = true;
-  pauseBtn.disabled = true;
+  kicker.dataset.i18n = cleKicker;
+  title.dataset.i18n = cleTitre;
 
-  // on compte seulement les sessions de travail, pas les pauses
-  if (!enPause) sessionsTerminees++;
+  const lu = lireConfigLangue();
+  if (lu) window.SisyphusI18n.translatePage(lu.langue, lu.config);
+}
 
-  if (sessionsTerminees >= NB_SESSIONS) {
-    changerCle(kicker, "pomodoro.kicker.fin");
-    changerCle(title, "pomodoro.title.fin");
-    timerElement.innerText = "Terminé !";
-    return; // aucune relance
+function formater(secondes) {
+  const minutes = String(Math.floor(secondes / 60)).padStart(2, "0");
+  const reste = String(Math.floor(secondes % 60)).padStart(2, "0");
+  return minutes + ":" + reste;
+}
+
+function afficher() {
+  if (etat.status === "done") {
+    changerTextes("pomodoro.kicker.fin", "pomodoro.title.fin");
+    timerElement.innerText = traduire("pomodoro.done", "Terminé !");
+  } else if (etat.phase === "break") {
+    changerTextes("pomodoro.kicker.pause", "pomodoro.title.pause");
+  } else {
+    changerTextes("pomodoro.kicker", "pomodoro.title");
   }
 
-  enPause = !enPause;
-  temps = enPause ? dureePause : dureeTravail;
-  changerTextes();
-  timerElement.innerText = "Temps écoulé !";
+  if (etat.status === "transition") {
+    timerElement.innerText = traduire("pomodoro.timeUp", "Temps écoulé !");
+  } else if (etat.status !== "done") {
+    timerElement.innerText = formater(remainingSeconds(etat));
+  }
 
-  messageTimeout = setTimeout(() => {
-    afficherTemps();
-    intervalId = setInterval(diminuerTemps, 1000);
-    pauseBtn.disabled = false;
-  }, 5000);
+  startBtn.disabled = etat.status !== "idle" && etat.status !== "paused";
+  pauseBtn.disabled = etat.status !== "running";
 }
+
+function changerEtat(suivant) {
+  if (suivant === etat) return;
+  etat = suivant;
+  sauverEtat(etat);
+  afficher();
+}
+
+function tick() {
+  changerEtat(avancerEtSonner(etat));
+  if (etat.status === "running") afficher(); // met à jour les secondes
+}
+
+// Au chargement de la page : on reprend l'état sauvegardé et on rattrape le
+// temps écoulé, sans faire sonner une alarme déjà passée. Sur les autres pages,
+// c'est pomodoro-watcher.js qui fait avancer l'état.
+let etat = avancerEtSonner(chargerEtat() ?? createPomodoro(durees().work), true);
+sauverEtat(etat);
+
 startBtn.addEventListener("click", () => {
-  auRepos = false;
-  intervalId = setInterval(diminuerTemps, 1000);
-  startBtn.disabled = true;
-  pauseBtn.disabled = false;
+  changerEtat(startPomodoro(etat));
 });
 
 pauseBtn.addEventListener("click", () => {
-  clearInterval(intervalId);
-  startBtn.disabled = false;
-  pauseBtn.disabled = true;
+  changerEtat(pausePomodoro(etat));
 });
 
 resetBtn.addEventListener("click", () => {
-  clearInterval(intervalId);
-  clearTimeout(messageTimeout);
-
-  enPause = false;
-  sessionsTerminees = 0;
-  auRepos = true;
-  temps = dureeTravail;
-  afficherTemps();
-  changerTextes();
-
-  startBtn.disabled = false;
-  pauseBtn.disabled = true;
+  changerEtat(createPomodoro(durees().work));
 });
 
-// Durées choisies : enregistrées et appliquées au prochain cycle, ou tout de
-// suite quand le minuteur est au repos (début / après réinitialisation).
-function applyDurations() {
-  dureeTravail =
-    readStoredMinutes(
-      "pomodoroWorkMinutes",
-      DEFAULT_WORK_MINUTES,
-      MIN_WORK_MINUTES,
-      MAX_WORK_MINUTES,
-    ) * 60;
-  dureePause =
-    readStoredMinutes(
-      "pomodoroBreakMinutes",
-      DEFAULT_BREAK_MINUTES,
-      MIN_BREAK_MINUTES,
-      MAX_BREAK_MINUTES,
-    ) * 60;
-
-  if (auRepos) {
-    temps = dureeTravail;
-    afficherTemps();
-  }
-}
+// au retour sur la fenêtre, on rattrape tout de suite le temps écoulé
+document.addEventListener("visibilitychange", tick);
 
 function onDurationInput(input, key, fallback, min, max) {
   input.addEventListener("input", () => {
     const value = clampMinutes(input.value, null, min, max);
     if (value === null) return; // saisie incomplète, on attend la validation
     localStorage.setItem(key, String(value));
-    applyDurations();
+    changerEtat(setIdleDuration(etat, durees().work));
   });
 
   input.addEventListener("change", () => {
     const value = clampMinutes(input.value, fallback, min, max);
     input.value = String(value);
     localStorage.setItem(key, String(value));
-    applyDurations();
+    changerEtat(setIdleDuration(etat, durees().work));
   });
 }
 
@@ -207,10 +160,11 @@ onDurationInput(
   MAX_BREAK_MINUTES,
 );
 
-workMinutesInput.value = String(dureeTravail / 60);
-breakMinutesInput.value = String(dureePause / 60);
+const dureesInitiales = durees();
+workMinutesInput.value = String(dureesInitiales.work / 60);
+breakMinutesInput.value = String(dureesInitiales.break / 60);
 
 // état initial de la page
-afficherTemps();
-pauseBtn.disabled = true;
-window.SisyphusAudio.preload(getAlarmSound());
+afficher();
+setInterval(tick, TICK_MS);
+prechargerAlarme();
