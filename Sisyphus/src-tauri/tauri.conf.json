@@ -20,8 +20,8 @@
       "assetProtocol": {
         "enable": true,
         "scope": {
-          "allow": ["$HOME/**/*", "$AUDIO/**/*", "$DOCUMENT/**/*", "$DESKTOP/**/*", "$DOWNLOAD/**/*"],
-          "requireLiteralLeadingDot": false
+          "allow": ["$APPDATA/sounds/*"],
+          "requireLiteralLeadingDot": true
         }
       }
     }

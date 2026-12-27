@@ -1,18 +1,18 @@
-const { open } = window.__TAURI__.dialog;
-const { convertFileSrc } = window.__TAURI__.core;
+const { invoke, convertFileSrc } = window.__TAURI__.core;
 
 document
   .getElementById("buttonSelectSound")
   .addEventListener("click", async () => {
-    const chemin = await open({ multiple: false, directory: false });
+    try {
+      // Le dialogue s'ouvre côté Rust, qui copie le son choisi dans le dossier
+      // de données de l'app ($APPDATA/sounds) : c'est le seul dossier que la
+      // WebView a le droit de lire via le protocole asset.
+      const chemin = await invoke("pick_alarm_sound");
+      if (!chemin) return; // l'utilisateur a annulé
 
-    if (chemin) {
-      // null si l'utilisateur annule
-      // convertFileSrc transforme le chemin absolu en URL asset:// (ou http://asset.localhost)
-      // que la WebView peut lire. On garde aussi le chemin brut dans alarmSoundPath pour
-      // pouvoir réafficher le nom du fichier si besoin.
       localStorage.setItem("alarmSound", convertFileSrc(chemin));
-      localStorage.setItem("alarmSoundPath", chemin);
-      console.log("Chemin enregistré :", chemin);
+      localStorage.removeItem("alarmSoundPath"); // ancienne clé, plus utilisée
+    } catch (erreur) {
+      console.error("Impossible d'importer le son", erreur);
     }
   });

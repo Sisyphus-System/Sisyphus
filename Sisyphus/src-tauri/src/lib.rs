@@ -1,9 +1,15 @@
 use rusqlite::{Connection, OptionalExtension, params};
+use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{Manager, State};
 
 const MAX_USERNAME_CHARS: usize = 32;
+
+// Custom alarm sounds are copied into `$APPDATA/sounds`, the only folder the
+// asset protocol is allowed to serve (see tauri.conf.json).
+const ALARM_EXTENSIONS: &[&str] = &["wav", "mp3", "ogg", "oga", "opus", "flac", "m4a", "aac"];
+const MAX_ALARM_BYTES: u64 = 20 * 1024 * 1024;
 
 #[derive(Default, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
@@ -297,6 +303,63 @@ fn normalize_username(raw: &str) -> Result<String, String> {
     Ok(username.to_string())
 }
 
+fn import_alarm_sound(app: &tauri::AppHandle, source: &Path) -> Result<String, String> {
+    let directory = app
+        .path()
+        .app_data_dir()
+        .map_err(|error| error.to_string())?
+        .join("sounds");
+
+    import_sound_into(&directory, source).map(|path| path.to_string_lossy().into_owned())
+}
+
+fn import_sound_into(directory: &Path, source: &Path) -> Result<PathBuf, String> {
+    let extension = source
+        .extension()
+        .and_then(|extension| extension.to_str())
+        .map(|extension| extension.to_ascii_lowercase())
+        .filter(|extension| ALARM_EXTENSIONS.contains(&extension.as_str()))
+        .ok_or_else(|| "Unsupported audio format".to_string())?;
+
+    let metadata = std::fs::metadata(source).map_err(|error| error.to_string())?;
+    if !metadata.is_file() {
+        return Err("The selected item is not a file".to_string());
+    }
+    if metadata.len() > MAX_ALARM_BYTES {
+        return Err("Audio file is too large (20 MB max)".to_string());
+    }
+
+    std::fs::create_dir_all(directory).map_err(|error| error.to_string())?;
+
+    // A fresh file name per import, so the frontend never replays a cached blob
+    // of the previous sound.
+    let mut stamp = now_ms();
+    let mut destination = directory.join(format!("alarm-{stamp}.{extension}"));
+    while destination.exists() {
+        stamp += 1;
+        destination = directory.join(format!("alarm-{stamp}.{extension}"));
+    }
+
+    // Copy first: a failed import must leave the previous sound untouched, and
+    // the source may be the currently imported file itself.
+    if let Err(error) = std::fs::copy(source, &destination) {
+        let _ = std::fs::remove_file(&destination);
+        return Err(error.to_string());
+    }
+
+    // Only one custom sound is kept: drop the previous imports.
+    if let Ok(entries) = std::fs::read_dir(directory) {
+        for entry in entries.flatten() {
+            let path = entry.path();
+            if path.is_file() && path != destination {
+                let _ = std::fs::remove_file(path);
+            }
+        }
+    }
+
+    Ok(destination)
+}
+
 fn read_username(connection: &Connection) -> Result<Option<String>, String> {
     let username = connection
         .query_row("SELECT username FROM information WHERE id = 1", [], |row| {
@@ -346,6 +409,26 @@ fn save_username(database: State<'_, Database>, username: String) -> Result<(), 
     write_username(&connection, &username)
 }
 
+// The file dialog runs on the Rust side so the webview can never ask the
+// backend to copy an arbitrary path. Async command: the blocking dialog must not
+// run on the main thread.
+#[tauri::command]
+async fn pick_alarm_sound(app: tauri::AppHandle) -> Result<Option<String>, String> {
+    use tauri_plugin_dialog::DialogExt;
+
+    let Some(picked) = app
+        .dialog()
+        .file()
+        .add_filter("Audio", ALARM_EXTENSIONS)
+        .blocking_pick_file()
+    else {
+        return Ok(None);
+    };
+
+    let source = picked.into_path().map_err(|error| error.to_string())?;
+    import_alarm_sound(&app, &source).map(Some)
+}
+
 #[tauri::command]
 fn get_username(database: State<'_, Database>) -> Result<Option<String>, String> {
     let connection = database
@@ -373,7 +456,8 @@ pub fn run() {
             get_session,
             save_session,
             save_username,
-            get_username
+            get_username,
+            pick_alarm_sound
         ])
         .run(tauri::generate_context!())
         .expect("error while running tauri application");
@@ -600,6 +684,67 @@ mod tests {
         assert_eq!(restored.accumulated_ms, 300_000);
         assert_eq!(restored.started_at, Some(T0 + 300_000));
         assert!(restored.running);
+    }
+
+    fn sound_directory(name: &str) -> PathBuf {
+        let root = std::env::temp_dir().join(format!(
+            "sisyphus-test-{name}-{}-{}",
+            std::process::id(),
+            now_ms()
+        ));
+        std::fs::create_dir_all(&root).unwrap();
+        root
+    }
+
+    fn file_count(directory: &Path) -> usize {
+        std::fs::read_dir(directory).unwrap().count()
+    }
+
+    #[test]
+    fn importing_a_sound_replaces_the_previous_one() {
+        let root = sound_directory("replace");
+        let sounds = root.join("sounds");
+        let first = root.join("first.wav");
+        let second = root.join("second.MP3");
+        std::fs::write(&first, b"first").unwrap();
+        std::fs::write(&second, b"second").unwrap();
+
+        import_sound_into(&sounds, &first).unwrap();
+        let imported = import_sound_into(&sounds, &second).unwrap();
+
+        assert_eq!(std::fs::read(&imported).unwrap(), b"second");
+        assert_eq!(file_count(&sounds), 1);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn reimporting_the_current_sound_keeps_it() {
+        let root = sound_directory("same");
+        let sounds = root.join("sounds");
+        let source = root.join("alarm.wav");
+        std::fs::write(&source, b"sound").unwrap();
+
+        let current = import_sound_into(&sounds, &source).unwrap();
+        let again = import_sound_into(&sounds, &current).unwrap();
+
+        assert_ne!(current, again);
+        assert_eq!(std::fs::read(&again).unwrap(), b"sound");
+        assert_eq!(file_count(&sounds), 1);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_failed_import_keeps_the_previous_sound() {
+        let root = sound_directory("failed");
+        let sounds = root.join("sounds");
+        let source = root.join("alarm.wav");
+        std::fs::write(&source, b"sound").unwrap();
+
+        let current = import_sound_into(&sounds, &source).unwrap();
+        assert!(import_sound_into(&sounds, &root.join("missing.wav")).is_err());
+
+        assert_eq!(std::fs::read(&current).unwrap(), b"sound");
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
