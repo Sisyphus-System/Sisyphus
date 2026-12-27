@@ -3,6 +3,8 @@ use std::sync::Mutex;
 use std::time::{SystemTime, UNIX_EPOCH};
 use tauri::{Manager, State};
 
+const MAX_USERNAME_CHARS: usize = 32;
+
 #[derive(Default, serde::Deserialize, serde::Serialize)]
 #[serde(rename_all = "camelCase")]
 struct Session {
@@ -278,6 +280,23 @@ fn write_username(connection: &Connection, username: &str) -> Result<(), String>
     Ok(())
 }
 
+fn normalize_username(raw: &str) -> Result<String, String> {
+    let username = raw.trim();
+    if username.is_empty() {
+        return Err("Username cannot be empty".to_string());
+    }
+    if username.chars().count() > MAX_USERNAME_CHARS {
+        return Err(format!(
+            "Username cannot be longer than {MAX_USERNAME_CHARS} characters"
+        ));
+    }
+    if username.chars().any(char::is_control) {
+        return Err("Username contains invalid characters".to_string());
+    }
+
+    Ok(username.to_string())
+}
+
 fn read_username(connection: &Connection) -> Result<Option<String>, String> {
     let username = connection
         .query_row("SELECT username FROM information WHERE id = 1", [], |row| {
@@ -319,25 +338,12 @@ fn save_session(database: State<'_, Database>, session: Session) -> Result<(), S
 
 #[tauri::command]
 fn save_username(database: State<'_, Database>, username: String) -> Result<(), String> {
+    let username = normalize_username(&username)?;
     let connection = database
         .0
         .lock()
         .map_err(|_| "Database lock poisoned".to_string())?;
     write_username(&connection, &username)
-}
-
-#[tauri::command]
-fn update_username(database: State<'_, Database>, username: String) -> Result<(), String> {
-    let username = username.trim();
-    if username.is_empty() {
-        return Err("Username cannot be empty".to_string());
-    }
-
-    let connection = database
-        .0
-        .lock()
-        .map_err(|_| "Database lock poisoned".to_string())?;
-    write_username(&connection, username)
 }
 
 #[tauri::command]
@@ -367,7 +373,6 @@ pub fn run() {
             get_session,
             save_session,
             save_username,
-            update_username,
             get_username
         ])
         .run(tauri::generate_context!())
@@ -560,6 +565,15 @@ mod tests {
         assert_eq!(restored.accumulated_ms, 120_000);
         assert_eq!(restored.started_at, Some(T0));
         assert!(restored.running);
+    }
+
+    #[test]
+    fn usernames_are_validated() {
+        assert_eq!(normalize_username("  Tenox  ").unwrap(), "Tenox");
+        assert!(normalize_username("   ").is_err());
+        assert!(normalize_username(&"a".repeat(MAX_USERNAME_CHARS + 1)).is_err());
+        assert!(normalize_username(&"é".repeat(MAX_USERNAME_CHARS)).is_ok());
+        assert!(normalize_username("Ten\u{0}ox").is_err());
     }
 
     #[test]

@@ -88,6 +88,7 @@
         "settings.changeUsername.title": "Changer de Pseudo",
         "change-username.placeholder": "Entrez votre nouveau pseudo",
         "settings.select-sound": "Modifier l'alarme",
+        "settings.changeUsername.error": "Impossible de modifier le pseudo (32 caractères maximum).",
         "settings.select-soundDescription": "Change le son par default de l'alarme par le votre",
         "settings.select-soundButton": "Importer un fichier"
       }
@@ -181,6 +182,7 @@
         "settings.select-sound": "Modify the Alarm",
         "settings.select-soundDescription": "Change the default sound of the alarm for yours",
         "settings.select-soundButton": "Import a file"
+        "settings.changeUsername.error": "Unable to change the username (32 characters maximum).",
       }
     }
   }
