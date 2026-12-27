@@ -36,6 +36,10 @@ function load({ fetchImpl, convertFileSrc } = {}) {
       }
       play() {
         this.playCalls++;
+        // simule un média illisible : la WebView refuse ces URLs
+        if (this.src.startsWith("asset://localhost/missing")) {
+          return Promise.reject(new Error("NotSupportedError"));
+        }
         this.paused = false;
         return Promise.resolve();
       }
@@ -47,6 +51,13 @@ function load({ fetchImpl, convertFileSrc } = {}) {
 
   vm.runInNewContext(source, sandbox);
   return { audio: window.SisyphusAudio, calls };
+}
+
+function failingFetch(url) {
+  if (url.startsWith("asset://localhost/missing")) {
+    return Promise.reject(new Error("gone"));
+  }
+  return Promise.resolve({ ok: true, status: 200, blob: async () => ({ size: 1 }) });
 }
 
 describe("audio.js", () => {
@@ -75,7 +86,7 @@ describe("audio.js", () => {
   });
 
   it("falls back to the original URL when fetching fails", async () => {
-    const { audio, calls } = load({
+    const { audio } = load({
       fetchImpl: async () => {
         throw new Error("offline");
       },
@@ -86,6 +97,23 @@ describe("audio.js", () => {
     assert.equal(played.src, "/assets/test.wav");
     assert.equal(played.volume, 1);
     assert.equal(played.playCalls, 1);
+  });
+
+  it("plays the fallback sound when the chosen one cannot be played", async () => {
+    const { audio, calls } = load({ fetchImpl: failingFetch });
+
+    const played = await audio.play("asset://localhost/missing.wav", 0.5, "/assets/alarm.wav");
+
+    assert.equal(calls.audios[0].src, "asset://localhost/missing.wav");
+    assert.equal(calls.fetch.at(-1), "/assets/alarm.wav");
+    assert.equal(played.src, calls.created[0].url);
+    assert.equal(played.volume, 0.5);
+  });
+
+  it("still rejects when there is no fallback", async () => {
+    const { audio } = load({ fetchImpl: failingFetch });
+
+    await assert.rejects(audio.play("asset://localhost/missing.wav", 1));
   });
 
   it("converts a bare filesystem path from a previous version into an asset URL", async () => {

@@ -29,7 +29,20 @@
     loadBlobUrl(toPlayableUrl(source)).catch((error) => console.error(error));
   }
 
-  async function play(rawSource, volume) {
+  // `fallback` : son joué à la place si `rawSource` est illisible (fichier
+  // supprimé, déplacé ou hors du dossier autorisé), pour qu'une alarme ne reste
+  // jamais muette.
+  async function play(rawSource, volume, fallback) {
+    try {
+      return await playSource(rawSource, volume);
+    } catch (error) {
+      if (!fallback || fallback === rawSource) throw error;
+      console.error(error);
+      return playSource(fallback, volume);
+    }
+  }
+
+  async function playSource(rawSource, volume) {
     const source = toPlayableUrl(rawSource);
     let url = source;
     try {

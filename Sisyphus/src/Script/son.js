@@ -36,6 +36,7 @@ async function jouerApercu() {
     const audio = await window.SisyphusAudio.play(
       getSelectedSound() ?? PREVIEW_SOUND,
       volumeRange.value / 100,
+      PREVIEW_SOUND,
     );
     if (id !== apercuId) {
       // un autre aperçu a été lancé entre-temps
