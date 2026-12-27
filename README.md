@@ -31,12 +31,12 @@ Our english website : https://www.sisyphusapp.us.ci/en/
 
 ## Installation
 
-You can install it in the release section or here : https://github.com/TenoxleGOAT/Sisyphus/releases
+You can install it in the release section or here : https://github.com/Sisyphus-System/Sisyphus/releases
 
 If you want to build it yourself :
 
 ```bash
-git clone https://github.com/TenoxleGOAT/sisyphus.git
+git clone https://github.com/Sisyphus-System/sisyphus.git
 cd sisyphus
 npm install
 npm run tauri build

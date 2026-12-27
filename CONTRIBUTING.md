@@ -11,7 +11,7 @@ Thanks for helping improve Sisyphus. Bug fixes, improvements, and new examples a
 ## Set up your environment
 
 ```bash
-git clone https://github.com/TenoxleGOAT/Sisyphus.git
+git clone https://github.com/Sisyphus-System/Sisyphus.git
 cd Sisyphus/Sisyphus
 npm install
 npm run tauri dev
