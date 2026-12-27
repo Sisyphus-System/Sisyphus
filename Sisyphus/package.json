@@ -19,7 +19,6 @@
     "tailwindcss": "^4.3.5"
   },
   "allowScripts": {
-    "@parcel/watcher@2.6.0": true,
-    "some-package": true
+    "@parcel/watcher@2.6.0": true
   }
 }
