@@ -4,13 +4,13 @@ import {
   DEFAULT_BREAK_MINUTES,
   DEFAULT_WORK_MINUTES,
   durees,
+  lancerHorloge,
   MAX_BREAK_MINUTES,
   MAX_WORK_MINUTES,
   MIN_BREAK_MINUTES,
   MIN_WORK_MINUTES,
   prechargerAlarme,
   sauverEtat,
-  TICK_MS,
 } from "./pomodoro-common.js";
 import {
   createPomodoro,
@@ -103,7 +103,15 @@ function changerEtat(suivant) {
   afficher();
 }
 
+// Une page quittée peut revenir du cache de navigation avec un état périmé :
+// elle ne doit plus sonner ni sauvegarder (app.js la recharge).
+let quittee = false;
+window.addEventListener("pagehide", () => {
+  quittee = true;
+});
+
 function tick() {
+  if (quittee) return;
   changerEtat(avancerEtSonner(etat));
   if (etat.status === "running") afficher(); // met à jour les secondes
 }
@@ -130,6 +138,12 @@ resetBtn.addEventListener("click", () => {
 document.addEventListener("visibilitychange", tick);
 
 function onDurationInput(input, key, fallback, min, max) {
+  // Valeur d'avant la saisie, rétablie si le champ est laissé vide ou invalide.
+  let precedente = fallback;
+  input.addEventListener("focus", () => {
+    precedente = clampMinutes(input.value, fallback, min, max);
+  });
+
   input.addEventListener("input", () => {
     const value = clampMinutes(input.value, null, min, max);
     if (value === null) return; // saisie incomplète, on attend la validation
@@ -138,7 +152,8 @@ function onDurationInput(input, key, fallback, min, max) {
   });
 
   input.addEventListener("change", () => {
-    const value = clampMinutes(input.value, fallback, min, max);
+    const value = clampMinutes(input.value, precedente, min, max);
+    precedente = value;
     input.value = String(value);
     localStorage.setItem(key, String(value));
     changerEtat(setIdleDuration(etat, durees().work));
@@ -166,5 +181,5 @@ breakMinutesInput.value = String(dureesInitiales.break / 60);
 
 // état initial de la page
 afficher();
-setInterval(tick, TICK_MS);
+lancerHorloge(tick);
 prechargerAlarme();

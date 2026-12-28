@@ -96,7 +96,7 @@ function initializeLanguage() {
       localStorage.setItem("sisyphus-language", selectedLanguage);
       translatePage(selectedLanguage);
       window.SisyphusI18n.ready();
-      initializeWindowConfig();
+      initializeWindowConfig().catch(reportWindowConfigError);
       refreshUpdaterStatus?.();
     });
   }
@@ -108,7 +108,7 @@ function initializeLanguage() {
 function initializeTheme() {
   const themeToggle = document.getElementById("dark-mode-toggle");
   const initialTheme =
-    localStorage.getItem("sisyphus-theme") === "light" ? "light" : "dark";
+    localStorage.getItem("sisyphus-theme") === "dark" ? "dark" : "light";
 
   document.documentElement.dataset.theme = initialTheme;
   if (!themeToggle) return;
@@ -209,7 +209,7 @@ async function initializeUpdater() {
       await process.relaunch();
     } catch (error) {
       console.error("Failed to install the update", error);
-      setStatus("settings.updatesError", { error: String(error) });
+      setStatus("settings.updatesInstallError", { error: String(error) });
       busy = false;
       render();
     }
@@ -225,6 +225,12 @@ async function initializeUpdater() {
     status.textContent = getTranslation(statusKey, statusValues);
     render();
   };
+}
+
+// Cosmetic settings only: a failure here must never prevent the timer or the
+// setup form from being initialized.
+function reportWindowConfigError(error) {
+  console.error("Failed to configure the window", error);
 }
 
 async function initializeWindowConfig() {
@@ -421,7 +427,7 @@ function initializeTimer() {
   });
 
   pauseButton.addEventListener("click", () => {
-    applySession(pauseSession(currentSession));
+    applySession(pauseSession(currentSession, Date.now(), SLEEP_GAP_MS));
     stopTicker();
     render();
     syncControls();
@@ -443,12 +449,22 @@ function initializeTimer() {
   }
 }
 
+// Going back can restore a page frozen with an outdated session. Forget it when
+// leaving, so it can never overwrite the stored time, then reload on return.
+window.addEventListener("pagehide", () => {
+  stopHeartbeat();
+  currentSession = createSession();
+});
+window.addEventListener("pageshow", (event) => {
+  if (event.persisted) window.location.reload();
+});
+
 async function initializeApp() {
   await loadLanguageConfig();
   initializeTheme();
   initializeLanguage();
   await initializeSession();
-  await initializeWindowConfig();
+  await initializeWindowConfig().catch(reportWindowConfigError);
   initializeHomePage();
   initializeUserCreationPage();
   initializeTimer();

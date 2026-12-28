@@ -14,7 +14,8 @@ export function createSession() {
 
 export function normalizeSession(value) {
   const accumulatedMs = Math.max(0, Math.floor(Number(value?.accumulatedMs) || 0));
-  const rawStartedAt = Number(value?.startedAt);
+  // Number(null) is 0, which would turn a missing date into January 1970.
+  const rawStartedAt = Number(value?.startedAt ?? NaN);
   const startedAt = Number.isFinite(rawStartedAt) ? Math.floor(rawStartedAt) : null;
 
   if (value?.running === true && startedAt !== null) {
@@ -40,12 +41,15 @@ export function startSession(session, now = Date.now()) {
   return { accumulatedMs: session.accumulatedMs, startedAt: now, running: true };
 }
 
-export function pauseSession(session, now = Date.now()) {
+// `maxGap` works as in `foldSession`: pausing right after a wake-up, before any
+// timer had a chance to run, must not bill the hours spent asleep.
+export function pauseSession(session, now = Date.now(), maxGap = Infinity) {
   if (!session.running) {
     return session;
   }
 
-  return { accumulatedMs: elapsedMs(session, now), startedAt: null, running: false };
+  const { accumulatedMs } = foldSession(session, now, maxGap);
+  return { accumulatedMs, startedAt: null, running: false };
 }
 
 export function resetSession() {

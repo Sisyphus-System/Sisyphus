@@ -4,7 +4,7 @@
     <meta charset="UTF-8" />
     <style>html[data-i18n-pending] body { visibility: hidden; }</style>
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#151515" />
+    <meta name="theme-color" content="#f4f3f1" />
     <title>Sisyphus</title>
     <link rel="stylesheet" href="/CSS/index.css" />
     <script type="module" src="/Script/app.js"></script>
@@ -22,7 +22,7 @@
         height="72"
       />
       <p class="welcome-eyebrow" data-i18n="setup.eyebrow">Pour commencer</p>
-      <h1 class="welcome-title" data-i18n="setup.title">Comment souhaitez-vous être appelé·e?</h1>
+      <h1 class="welcome-title" data-i18n="setup.title">Comment souhaitez-vous être appelé·e ?</h1>
       <form id="user-creation-form" class="user-creation-form">
         <label for="username-input" class="user-input-label" data-i18n="setup.label">Votre prénom</label>
         <input
@@ -33,6 +33,7 @@
           id="username-input"
           name="username"
           autocomplete="nickname"
+          maxlength="32"
           required
         />
         <p id="save-error" class="form-error" role="alert" hidden></p>

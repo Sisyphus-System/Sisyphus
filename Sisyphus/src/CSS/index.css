@@ -27,6 +27,7 @@
   color-scheme: dark;
   background: var(--color-background);
   font-family:
+    "DejaVu Sans",
     Inter,
     "Segoe UI",
     -apple-system,
@@ -354,7 +355,7 @@ input:focus-visible {
   margin: 0 0 8px;
   color: var(--color-muted);
   font-size: 0.875rem;
-  white-space: nowrap;
+  overflow-wrap: anywhere;
 }
 
 .timer-kicker-text:not(:empty) {
@@ -363,7 +364,7 @@ input:focus-visible {
 
 .timer-username {
   display: inline;
-  color: orange;
+  color: var(--color-accent);
   font-size: 0.975rem;
   font-weight: 600;
 }

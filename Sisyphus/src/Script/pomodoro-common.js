@@ -63,6 +63,25 @@ export function sauverEtat(etat) {
   }
 }
 
+// Appelle `rappel` toutes les TICK_MS depuis un worker (voir pomodoro-worker.js),
+// ou avec une minuterie classique si le worker est indisponible.
+export function lancerHorloge(rappel) {
+  let secours = null;
+  const utiliserSecours = (erreur) => {
+    console.warn("Horloge du pomodoro : worker indisponible", erreur);
+    secours ??= setInterval(() => rappel(), TICK_MS);
+  };
+
+  try {
+    const worker = new Worker("/Script/pomodoro-worker.js");
+    worker.onmessage = () => rappel();
+    worker.onerror = utiliserSecours;
+    worker.postMessage(TICK_MS);
+  } catch (erreur) {
+    utiliserSecours(erreur);
+  }
+}
+
 function getAlarmSound() {
   const saved = localStorage.getItem("alarmSound");
   // WAV se décode avec les plugins GStreamer de base, contrairement au MP3

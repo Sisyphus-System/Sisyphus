@@ -4,9 +4,9 @@
 import {
   avancerEtSonner,
   chargerEtat,
+  lancerHorloge,
   prechargerAlarme,
   sauverEtat,
-  TICK_MS,
 } from "./pomodoro-common.js";
 
 function surveiller(auChargement = false) {
@@ -21,6 +21,6 @@ const initial = chargerEtat();
 if (initial?.status === "running" || initial?.status === "transition") prechargerAlarme();
 
 surveiller(true);
-setInterval(surveiller, TICK_MS);
+lancerHorloge(() => surveiller());
 // au retour sur la fenêtre, on rattrape tout de suite le temps écoulé
 document.addEventListener("visibilitychange", () => surveiller());

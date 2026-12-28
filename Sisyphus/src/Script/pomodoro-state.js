@@ -39,7 +39,9 @@ export function startPomodoro(state, now = Date.now()) {
 }
 
 export function pausePomodoro(state, now = Date.now()) {
-  if (state.status !== "running") return state;
+  // Échéance déjà atteinte : la phase est finie, advancePomodoro va la clore.
+  // La mettre en pause la figerait à 00:00.
+  if (state.status !== "running" || now >= state.endsAt) return state;
   return {
     ...state,
     status: "paused",
@@ -127,8 +129,9 @@ export function normalizePomodoro(value) {
   if (!Number.isFinite(completed) || completed < 0) return null;
   if (!Number.isFinite(remaining) || remaining < 0) return null;
 
-  const endsAt = Number(value.endsAt);
-  const resumeAt = Number(value.resumeAt);
+  // Number(null) vaut 0 : sans le NaN, une échéance absente passerait pour 1970.
+  const endsAt = Number(value.endsAt ?? NaN);
+  const resumeAt = Number(value.resumeAt ?? NaN);
   if (value.status === "running" && !Number.isFinite(endsAt)) return null;
   if (value.status === "transition" && !Number.isFinite(resumeAt)) return null;
 

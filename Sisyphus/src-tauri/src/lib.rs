@@ -21,6 +21,12 @@ struct Session {
 
 struct Database(Mutex<Connection>);
 
+// One row per focus session, from the first start to the reset, however many
+// pauses it contains:
+//   start_time   first start
+//   finish_time  last pause, NULL while the timer is running
+//   duration_ms  focused time without the pauses, as of the last save
+//   resumed_at   start of the time not yet counted in duration_ms, NULL if paused
 const SCHEMA: &str = r#"
 CREATE TABLE IF NOT EXISTS information (
     id INTEGER PRIMARY KEY,
@@ -31,9 +37,41 @@ CREATE TABLE IF NOT EXISTS information (
 CREATE TABLE IF NOT EXISTS session (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     start_time INTEGER NOT NULL,
-    finish_time INTEGER
+    finish_time INTEGER,
+    duration_ms INTEGER NOT NULL DEFAULT 0,
+    resumed_at INTEGER
 );
 "#;
+
+fn initialize_schema(connection: &Connection) -> rusqlite::Result<()> {
+    connection.execute_batch(SCHEMA)?;
+
+    let is_current: bool = connection.query_row(
+        "SELECT EXISTS(SELECT 1 FROM pragma_table_info('session') WHERE name = 'resumed_at')",
+        [],
+        |row| row.get(0),
+    )?;
+    if is_current {
+        return Ok(());
+    }
+
+    // Older versions stored one row per segment between two pauses. Merge them
+    // into a single session and keep the original rows as a backup.
+    let transaction = connection.unchecked_transaction()?;
+    transaction.execute_batch("ALTER TABLE session RENAME TO session_segments_backup")?;
+    transaction.execute_batch(SCHEMA)?;
+    transaction.execute(
+        "INSERT INTO session (start_time, finish_time, duration_ms, resumed_at)
+         SELECT MIN(start_time),
+         CASE WHEN COUNT(*) = COUNT(finish_time) THEN MAX(finish_time) END,
+         COALESCE(SUM(MAX(finish_time - start_time, 0)), 0),
+  MAX(CASE WHEN finish_time IS NULL THEN start_time END)
+         FROM session_segments_backup
+  HAVING COUNT(*) > 0",
+        [],
+    )?;
+    transaction.commit()
+}
 
 fn now_ms() -> i64 {
     SystemTime::now()
@@ -51,18 +89,12 @@ fn open_database(app: &tauri::AppHandle) -> Result<Connection, String> {
 
     let connection =
         Connection::open(directory.join("sisyphus.db")).map_err(|error| error.to_string())?;
-    connection
-        .execute_batch(SCHEMA)
-        .map_err(|error| error.to_string())?;
+    initialize_schema(&connection).map_err(|error| error.to_string())?;
 
     Ok(connection)
 }
 
-fn migrate_legacy_store(app: &tauri::AppHandle, connection: &Connection) -> Result<(), String> {
-    let directory = app
-        .path()
-        .app_data_dir()
-        .map_err(|error| error.to_string())?;
+fn migrate_legacy_store(directory: &Path, connection: &Connection) -> Result<(), String> {
     let store_path = directory.join("store.json");
     if !store_path.is_file() {
         return Ok(());
@@ -115,152 +147,72 @@ fn migrate_legacy_store(app: &tauri::AppHandle, connection: &Connection) -> Resu
 }
 
 fn read_session(connection: &Connection) -> Result<Session, String> {
-    let mut statement = connection
-        .prepare("SELECT start_time, finish_time FROM session ORDER BY id ASC")
-        .map_err(|error| error.to_string())?;
-    let rows = statement
-        .query_map([], |row| {
-            Ok((row.get::<_, i64>(0)?, row.get::<_, Option<i64>>(1)?))
-        })
-        .map_err(|error| error.to_string())?;
-
-    let mut accumulated_ms: u64 = 0;
-    let mut started_at: Option<u64> = None;
-
-    for row in rows {
-        let (start_time, finish_time) = row.map_err(|error| error.to_string())?;
-        match finish_time {
-            Some(finish_time) => {
-                let duration = (finish_time - start_time).max(0) as u64;
-                accumulated_ms = accumulated_ms.saturating_add(duration);
-            }
-            None => {
-                started_at = Some(start_time.max(0) as u64);
-            }
-        }
-    }
-
-    Ok(Session {
-        accumulated_ms,
-        started_at,
-        running: started_at.is_some(),
-    })
-}
-
-fn write_session(connection: &Connection, session: &Session) -> Result<(), String> {
-    let started_at = session
-        .started_at
-        .map(|value| value.min(i64::MAX as u64) as i64);
-    let running = session.running && started_at.is_some();
-    let accumulated_ms = session.accumulated_ms.min(i64::MAX as u64) as i64;
-
-    if !running && accumulated_ms == 0 {
-        connection
-            .execute("DELETE FROM session", [])
-            .map_err(|error| error.to_string())?;
-        return Ok(());
-    }
-
-    let transaction = connection
-        .unchecked_transaction()
-        .map_err(|error| error.to_string())?;
-
-    let open_segment: Option<(i64, i64)> = transaction
+    let row: Option<(i64, Option<i64>)> = connection
         .query_row(
-            "SELECT id, start_time FROM session WHERE finish_time IS NULL ORDER BY id DESC LIMIT 1",
+            "SELECT duration_ms, resumed_at FROM session ORDER BY id DESC LIMIT 1",
             [],
             |row| Ok((row.get(0)?, row.get(1)?)),
         )
         .optional()
         .map_err(|error| error.to_string())?;
 
-    let closed_total: i64 = transaction
-        .query_row(
-            "SELECT COALESCE(SUM(CASE WHEN finish_time > start_time THEN finish_time - start_time ELSE 0 END), 0) FROM session WHERE finish_time IS NOT NULL",
-            [],
-            |row| row.get(0),
-        )
-        .map_err(|error| error.to_string())?;
+    let Some((duration_ms, resumed_at)) = row else {
+        return Ok(Session::default());
+    };
 
-    let mut open_segment = open_segment;
-    if accumulated_ms < closed_total {
-        // The frontend reports less banked time than the stored closed segments:
-        // rebuild from scratch so the database matches the state it sent.
-        transaction
+    Ok(Session {
+        accumulated_ms: duration_ms.max(0) as u64,
+        started_at: resumed_at.map(|value| value.max(0) as u64),
+        running: resumed_at.is_some(),
+    })
+}
+
+fn write_session(connection: &Connection, session: &Session) -> Result<(), String> {
+    let duration_ms = session.accumulated_ms.min(i64::MAX as u64) as i64;
+    let resumed_at = session
+        .started_at
+        .filter(|_| session.running)
+        .map(|value| value.min(i64::MAX as u64) as i64);
+
+    // A reset session.
+    if resumed_at.is_none() && duration_ms == 0 {
+        connection
             .execute("DELETE FROM session", [])
             .map_err(|error| error.to_string())?;
-        open_segment = None;
+        return Ok(());
     }
 
-    if let Some((id, open_start)) = open_segment {
-        if running && started_at == Some(open_start) && accumulated_ms == closed_total {
-            return Ok(());
-        }
+    let now = now_ms();
+    let finish_time = if resumed_at.is_some() {
+        None
+    } else {
+        Some(now)
+    };
 
-        // Bank the elapsed part of the open segment so the stored banked total
-        // matches the state sent by the frontend (including capped offline gaps).
-        let banked_from_open = (accumulated_ms - closed_total).max(0);
-        let finish_time = open_start.saturating_add(banked_from_open);
-
-        // Heartbeats produce back-to-back segments: absorb the previous one
-        // instead of keeping a new row every 15 seconds.
-        let previous: Option<(i64, i64)> = transaction
-            .query_row(
-                "SELECT id, start_time FROM session WHERE finish_time = ?1 AND finish_time >= start_time ORDER BY id DESC LIMIT 1",
-                params![open_start],
-                |row| Ok((row.get(0)?, row.get(1)?)),
-            )
-            .optional()
-            .map_err(|error| error.to_string())?;
-        if let Some((previous_id, previous_start)) = previous {
-            transaction
-                .execute("DELETE FROM session WHERE id = ?1", params![previous_id])
-                .map_err(|error| error.to_string())?;
-            transaction
-                .execute(
-                    "UPDATE session SET start_time = ?1 WHERE id = ?2",
-                    params![previous_start, id],
-                )
-                .map_err(|error| error.to_string())?;
-        }
-
-        transaction
-            .execute(
-                "UPDATE session SET finish_time = ?1 WHERE id = ?2",
-                params![finish_time, id],
-            )
-            .map_err(|error| error.to_string())?;
-    }
-
-    let banked_total: i64 = transaction
-        .query_row(
-            "SELECT COALESCE(SUM(CASE WHEN finish_time > start_time THEN finish_time - start_time ELSE 0 END), 0) FROM session WHERE finish_time IS NOT NULL",
-            [],
-            |row| row.get(0),
+    // Saving an already paused session again keeps its original finish_time.
+    let updated = connection
+        .execute(
+            "UPDATE session
+      SET duration_ms = ?1,
+          resumed_at = ?2,
+          finish_time = CASE WHEN ?2 IS NULL THEN COALESCE(finish_time, ?3) END
+      WHERE id = (SELECT MAX(id) FROM session)",
+            params![duration_ms, resumed_at, finish_time],
         )
         .map_err(|error| error.to_string())?;
 
-    if banked_total < accumulated_ms {
-        let anchor = started_at.unwrap_or_else(now_ms);
-        let delta = accumulated_ms - banked_total;
-        transaction
+    if updated == 0 {
+        let start_time = resumed_at.unwrap_or(now).saturating_sub(duration_ms);
+        connection
             .execute(
-                "INSERT INTO session (start_time, finish_time) VALUES (?1, ?2)",
-                params![anchor.saturating_sub(delta), anchor],
+                "INSERT INTO session (start_time, finish_time, duration_ms, resumed_at)
+          VALUES (?1, ?2, ?3, ?4)",
+                params![start_time, finish_time, duration_ms, resumed_at],
             )
             .map_err(|error| error.to_string())?;
     }
 
-    if running {
-        transaction
-            .execute(
-                "INSERT INTO session (start_time, finish_time) VALUES (?1, NULL)",
-                params![started_at.unwrap()],
-            )
-            .map_err(|error| error.to_string())?;
-    }
-
-    transaction.commit().map_err(|error| error.to_string())
+    Ok(())
 }
 
 fn ensure_information(connection: &Connection) -> Result<(), String> {
@@ -413,12 +365,18 @@ fn save_username(database: State<'_, Database>, username: String) -> Result<(), 
 // backend to copy an arbitrary path. Async command: the blocking dialog must not
 // run on the main thread.
 #[tauri::command]
-async fn pick_alarm_sound(app: tauri::AppHandle) -> Result<Option<String>, String> {
+async fn pick_alarm_sound(
+    app: tauri::AppHandle,
+    window: tauri::WebviewWindow,
+) -> Result<Option<String>, String> {
     use tauri_plugin_dialog::DialogExt;
 
     let Some(picked) = app
         .dialog()
         .file()
+        // Modal: leaving the page while the dialog is open would drop the result
+        // after the previous sound has already been deleted.
+        .set_parent(&window)
         .add_filter("Audio", ALARM_EXTENSIONS)
         .blocking_pick_file()
     else {
@@ -440,14 +398,27 @@ fn get_username(database: State<'_, Database>) -> Result<Option<String>, String>
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    let builder = tauri::Builder::default();
+
+    // Two running copies would overwrite each other's session. Must stay the
+    // first plugin, so a second launch exits before it opens the database.
+    #[cfg(desktop)]
+    let builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+        if let Some(window) = app.get_webview_window("main") {
+            let _ = window.unminimize();
+            let _ = window.show();
+            let _ = window.set_focus();
+        }
+    }));
+
+    builder
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_notification::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
         .plugin(tauri_plugin_process::init())
         .setup(|app| {
             let connection = open_database(app.handle())?;
-            migrate_legacy_store(app.handle(), &connection)?;
+            migrate_legacy_store(&app.path().app_data_dir()?, &connection)?;
             app.manage(Database(Mutex::new(connection)));
             Ok(())
         })
@@ -471,8 +442,111 @@ mod tests {
 
     fn database() -> Connection {
         let connection = Connection::open_in_memory().unwrap();
-        connection.execute_batch(SCHEMA).unwrap();
+        initialize_schema(&connection).unwrap();
         connection
+    }
+
+    type Row = (i64, Option<i64>, i64, Option<i64>);
+
+    fn session_rows(connection: &Connection) -> Vec<Row> {
+        connection
+            .prepare("SELECT start_time, finish_time, duration_ms, resumed_at FROM session")
+            .unwrap()
+            .query_map([], |row| {
+                Ok((row.get(0)?, row.get(1)?, row.get(2)?, row.get(3)?))
+            })
+            .unwrap()
+            .collect::<Result<_, _>>()
+            .unwrap()
+    }
+
+    // Both older layouts: without duration_ms, and with it as a generated column.
+    const OLD_LAYOUTS: [&str; 2] = [
+        "",
+        ", duration_ms INTEGER GENERATED ALWAYS AS (MAX(finish_time - start_time, 0)) VIRTUAL",
+    ];
+
+    fn old_database(extra_column: &str, segments: &str) -> Connection {
+        let connection = Connection::open_in_memory().unwrap();
+        connection
+            .execute_batch(&format!(
+                "CREATE TABLE session (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      start_time INTEGER NOT NULL,
+      finish_time INTEGER{extra_column}
+   );
+   {segments}"
+            ))
+            .unwrap();
+        // Runs on every launch: the second call must be harmless.
+        initialize_schema(&connection).unwrap();
+        initialize_schema(&connection).unwrap();
+        connection
+    }
+
+    #[test]
+    fn old_segments_are_merged_into_one_session() {
+        for layout in OLD_LAYOUTS {
+            let running = old_database(
+                layout,
+                "INSERT INTO session (start_time, finish_time)
+          VALUES (1000, 61000), (100000, 130000), (200000, NULL);",
+            );
+            assert_eq!(
+                session_rows(&running),
+                vec![(1_000, None, 90_000, Some(200_000))]
+            );
+            let backup: i64 = running
+                .query_row("SELECT COUNT(*) FROM session_segments_backup", [], |row| {
+                    row.get(0)
+                })
+                .unwrap();
+            assert_eq!(backup, 3);
+
+            let paused = old_database(
+                layout,
+                "INSERT INTO session (start_time, finish_time)
+   VALUES (1000, 61000), (100000, 130000);",
+            );
+            assert_eq!(
+                session_rows(&paused),
+                vec![(1_000, Some(130_000), 90_000, None)]
+            );
+
+            assert!(session_rows(&old_database(layout, "")).is_empty());
+        }
+    }
+
+    #[test]
+    fn a_session_with_pauses_stays_on_one_row() {
+        let connection = database();
+        let save = |accumulated_ms, started_at: Option<u64>| {
+            let session = Session {
+                accumulated_ms,
+                started_at,
+                running: started_at.is_some(),
+            };
+            write_session(&connection, &session).unwrap();
+        };
+
+        save(0, Some(T0));
+        save(600_000, None);
+        let paused = session_rows(&connection);
+        assert!(paused[0].1.is_some());
+        save(600_000, None);
+        assert_eq!(session_rows(&connection), paused);
+
+        save(600_000, Some(T0 + 900_000));
+        assert_eq!(
+            session_rows(&connection),
+            vec![(T0 as i64, None, 600_000, Some(T0 as i64 + 900_000))]
+        );
+
+        save(700_000, None);
+        let rows = session_rows(&connection);
+        assert_eq!(rows.len(), 1);
+        assert_eq!(rows[0].0, T0 as i64);
+        assert_eq!(rows[0].2, 700_000);
     }
 
     #[test]
@@ -521,7 +595,7 @@ mod tests {
     }
 
     #[test]
-    fn pause_closes_the_open_segment_and_resume_opens_a_new_one() {
+    fn pause_and_resume_round_trip() {
         let connection = database();
         write_session(
             &connection,
@@ -624,7 +698,7 @@ mod tests {
     }
 
     #[test]
-    fn lower_accumulated_value_rebuilds_the_segments() {
+    fn lower_accumulated_value_replaces_the_duration() {
         let connection = database();
         write_session(
             &connection,
@@ -661,7 +735,7 @@ mod tests {
     }
 
     #[test]
-    fn heartbeats_extend_the_previous_segment() {
+    fn heartbeats_update_the_same_row() {
         let connection = database();
         for beat in 0..=20 {
             write_session(
@@ -678,7 +752,7 @@ mod tests {
         let count: i64 = connection
             .query_row("SELECT COUNT(*) FROM session", [], |row| row.get(0))
             .unwrap();
-        assert_eq!(count, 2);
+        assert_eq!(count, 1);
 
         let restored = read_session(&connection).unwrap();
         assert_eq!(restored.accumulated_ms, 300_000);
@@ -698,6 +772,61 @@ mod tests {
 
     fn file_count(directory: &Path) -> usize {
         std::fs::read_dir(directory).unwrap().count()
+    }
+
+    #[test]
+    fn the_legacy_store_is_migrated_once() {
+        let root = sound_directory("legacy");
+        let store = root.join("store.json");
+        let connection = database();
+        std::fs::write(&store, r#"{"username":"Tenox","money":42}"#).unwrap();
+
+        migrate_legacy_store(&root, &connection).unwrap();
+        assert!(!store.exists());
+        assert!(root.join("store.json.migrated").exists());
+
+        // A store that reappears must not replace the live data.
+        std::fs::write(&store, r#"{"username":"Other","money":1}"#).unwrap();
+        migrate_legacy_store(&root, &connection).unwrap();
+
+        let row: (String, i64) = connection
+            .query_row("SELECT username, points FROM information", [], |row| {
+                Ok((row.get(0)?, row.get(1)?))
+            })
+            .unwrap();
+        assert_eq!(row, ("Tenox".to_string(), 42));
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn a_corrupt_or_missing_legacy_store_is_ignored() {
+        let root = sound_directory("corrupt");
+        let connection = database();
+
+        migrate_legacy_store(&root, &connection).unwrap();
+        std::fs::write(root.join("store.json"), "{not json").unwrap();
+        migrate_legacy_store(&root, &connection).unwrap();
+
+        assert_eq!(read_username(&connection).unwrap(), None);
+        std::fs::remove_dir_all(root).unwrap();
+    }
+
+    #[test]
+    fn unsupported_or_oversized_sounds_are_rejected() {
+        let root = sound_directory("rejected");
+        let sounds = root.join("sounds");
+        let text = root.join("notes.txt");
+        let huge = root.join("huge.wav");
+        std::fs::write(&text, b"text").unwrap();
+        std::fs::File::create(&huge)
+            .unwrap()
+            .set_len(MAX_ALARM_BYTES + 1)
+            .unwrap();
+
+        assert!(import_sound_into(&sounds, &text).is_err());
+        assert!(import_sound_into(&sounds, &huge).is_err());
+        assert!(!sounds.exists());
+        std::fs::remove_dir_all(root).unwrap();
     }
 
     #[test]
@@ -748,7 +877,7 @@ mod tests {
     }
 
     #[test]
-    fn reset_clears_every_segment() {
+    fn reset_clears_the_session() {
         let connection = database();
         write_session(
             &connection,

@@ -4,6 +4,10 @@
   const usernameError = document.getElementById("change-username-error");
   const { invoke } = window.__TAURI__.core;
 
+  usernameInput.addEventListener("keydown", (event) => {
+    if (event.key === "Enter" && !event.isComposing) usernameButton.click();
+  });
+
   usernameButton.addEventListener("click", async () => {
     const username = usernameInput.value.trim();
     if (!username) return;

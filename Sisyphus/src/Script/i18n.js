@@ -15,7 +15,7 @@
   ];
 
   function storedTheme() {
-    return localStorage.getItem(THEME_KEY) === "light" ? "light" : "dark";
+    return localStorage.getItem(THEME_KEY) === "dark" ? "dark" : "light";
   }
 
   function translatePage(language, config) {
