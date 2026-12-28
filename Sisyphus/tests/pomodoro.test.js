@@ -30,6 +30,15 @@ describe("pomodoro state", () => {
     assert.equal(remainingSeconds(resumed, T0 + 180_000), DURATIONS.work - 120);
   });
 
+  it("does not freeze a finished phase at zero when pausing", () => {
+    const running = startPomodoro(createPomodoro(DURATIONS.work), T0);
+    const end = T0 + DURATIONS.work * 1000;
+
+    assert.equal(pausePomodoro(running, end - 1).status, "paused");
+    assert.equal(pausePomodoro(running, end), running);
+    assert.equal(advancePomodoro(running, end, DURATIONS).state.status, "transition");
+  });
+
   it("survives a round trip through storage", () => {
     const running = startPomodoro(createPomodoro(DURATIONS.work), T0);
     const restored = normalizePomodoro(JSON.parse(JSON.stringify(running)));
@@ -90,6 +99,13 @@ describe("pomodoro state", () => {
 
     const running = startPomodoro(idle, T0);
     assert.equal(setIdleDuration(running, 600), running);
+  });
+
+  it("rejects saved states whose deadline is missing", () => {
+    const base = { phase: "work", completed: 0, remaining: 60, endsAt: null, resumeAt: null };
+    assert.equal(normalizePomodoro({ ...base, status: "running" }), null);
+    assert.equal(normalizePomodoro({ ...base, status: "transition" }), null);
+    assert.equal(normalizePomodoro({ ...base, status: "paused" })?.status, "paused");
   });
 
   it("rejects corrupt saved states", () => {

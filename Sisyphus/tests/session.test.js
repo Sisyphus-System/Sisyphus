@@ -117,6 +117,17 @@ describe("navigation and restart lifecycle", () => {
     assert.equal(throttled.accumulatedMs, 70_000);
   });
 
+  it("does not bill a sleep gap when pausing right after a wake-up", () => {
+    const running = startSession(createSession(), T0);
+
+    assert.deepEqual(pauseSession(running, T0 + 8 * 3_600_000, SLEEP_GAP_MS), {
+      accumulatedMs: RESUME_GRACE_MS,
+      startedAt: null,
+      running: false,
+    });
+    assert.equal(pauseSession(running, T0 + 70_000, SLEEP_GAP_MS).accumulatedMs, 70_000);
+  });
+
   it("leaves paused sessions alone", () => {
     const paused = pauseSession(startSession(createSession(), T0), T0 + 1_000);
 
@@ -133,6 +144,16 @@ describe("normalizeSession", () => {
       startedAt: null,
       running: false,
     });
+  });
+
+  it("does not treat a missing start date as 1970", () => {
+    for (const startedAt of [null, undefined]) {
+      assert.deepEqual(normalizeSession({ accumulatedMs: 5_000, startedAt, running: true }), {
+        accumulatedMs: 5_000,
+        startedAt: null,
+        running: false,
+      });
+    }
   });
 
   it("floors fractional values", () => {

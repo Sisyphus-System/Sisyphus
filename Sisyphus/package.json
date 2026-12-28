@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "tauri": "tauri",
-    "test": "node --test tests/audio.test.js tests/session.test.js tests/i18n.test.js tests/updater.test.js tests/pomodoro.test.js tests/update-path.test.js"
+    "test": "node --test \"tests/*.test.js\""
   },
   "devDependencies": {
     "@tauri-apps/cli": "^2"

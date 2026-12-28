@@ -23,6 +23,10 @@ permissions:
   contents: read
 
 jobs:
+  tests:
+    name: Tests
+    uses: ./.github/workflows/tests.yml
+
   # ─────────────────────────────────────────────
   # Lancement manuel : refuse une version déjà publiée,
   # pour ne pas remplacer les fichiers de sa release.
@@ -50,7 +54,7 @@ jobs:
   # ─────────────────────────────────────────────
   build:
     name: Build ${{ matrix.name }}
-    needs: check
+    needs: [check, tests]
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
     strategy:
