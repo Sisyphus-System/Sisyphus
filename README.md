@@ -1,7 +1,7 @@
 # Sisyphus
 
 <p align="center">
-  <img src="https://tenox.vortex-smp.fr/assets/64x64.png">
+  <img src="Sisyphus/src/logo.png">
 </p>
 A work companion app with a cute companion
 
