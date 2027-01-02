@@ -5,7 +5,10 @@ import vm from "node:vm";
 
 // i18n.js is a classic script that runs at the end of <body> so translations
 // land before the first paint; it is exercised here against stub DOM globals.
-const source = readFileSync(new URL("../src/Script/i18n.js", import.meta.url), "utf8");
+const source = readFileSync(
+  new URL("../src/Script/i18n.js", import.meta.url),
+  "utf8",
+);
 
 const config = {
   defaultLanguage: "en",
@@ -54,7 +57,10 @@ function boot({
   if (theme !== null) values.set("sisyphus-theme", theme);
 
   const nodes = {
-    "[data-i18n]": [element({ i18n: "nav.store" }), element({ i18n: "missing.key" })],
+    "[data-i18n]": [
+      element({ i18n: "nav.store" }),
+      element({ i18n: "missing.key" }),
+    ],
     "[data-i18n-placeholder]": [element({ i18nPlaceholder: "nav.store" })],
     "[data-i18n-title]": [element({ i18nTitle: "nav.store" })],
     "[data-i18n-aria-label]": [element({ i18nAriaLabel: "settings.language" })],
@@ -102,7 +108,10 @@ describe("i18n.js", () => {
     assert.equal(nodes["[data-i18n]"][0].textContent, "Store");
     assert.equal(nodes["[data-i18n-placeholder]"][0].placeholder, "Store");
     assert.equal(nodes["[data-i18n-title]"][0].title, "Store");
-    assert.equal(nodes["[data-i18n-aria-label]"][0].attributes["aria-label"], "Language");
+    assert.equal(
+      nodes["[data-i18n-aria-label]"][0].attributes["aria-label"],
+      "Language",
+    );
   });
 
   it("falls back to the default language when none is stored", () => {
@@ -137,13 +146,25 @@ describe("i18n.js", () => {
   });
 
   it("applies the stored theme before paint, with or without a cache", () => {
-    assert.equal(boot({ theme: "light" }).document.documentElement.dataset.theme, "light");
-    assert.equal(boot({ theme: "dark" }).document.documentElement.dataset.theme, "dark");
-    assert.equal(boot({ cached: null }).document.documentElement.dataset.theme, "dark");
+    assert.equal(
+      boot({ theme: "light" }).document.documentElement.dataset.theme,
+      "light",
+    );
+    assert.equal(
+      boot({ theme: "dark" }).document.documentElement.dataset.theme,
+      "dark",
+    );
+    assert.equal(
+      boot({ cached: null }).document.documentElement.dataset.theme,
+      "light",
+    );
   });
 
   it("skips keys missing from both dictionaries", () => {
-    assert.equal(boot({ language: "en" }).nodes["[data-i18n]"][1].textContent, "");
+    assert.equal(
+      boot({ language: "en" }).nodes["[data-i18n]"][1].textContent,
+      "",
+    );
   });
 
   it("caches a freshly loaded config for the next navigation", () => {
