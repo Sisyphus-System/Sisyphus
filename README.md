@@ -50,7 +50,9 @@ I recommend to use the release because it's the only version that is verify and 
 
 Screenshot will be added when the app will got her fist release
 
-<!-- Ligne ignorée à l'affichage -->![Screenshot](https://via.placeholder.com/800x400?text=Screenshot)
+![Screenshot](Example-Screen/Settings-example.png)
+![Screenshot](Example-Screen/Concentration-example.png)
+![Screenshot](Example-Screen/Pomodoro-example.png)
 
 ## Contributing
 
